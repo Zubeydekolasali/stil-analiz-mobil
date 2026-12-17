@@ -1,7 +1,7 @@
-
 package com.example.stilanaliz
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -15,89 +15,276 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import retrofit2.HttpException
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.SocketTimeoutException
 
-// Ekranda gösterilen her şey burada tutulur
-data class EkranDurumu(
-    val secilenFoto: Bitmap? = null,
-    val islenmisFoto: Bitmap? = null,
+// Analiz bittiğinde açılacak sonuç ekranının türü
+enum class SonucTuru { VUCUT_FOTO, OLCU, RENK }
+
+// Uygulamanın tüm ekranlarının paylaştığı durum
+data class UygulamaDurumu(
+    val premium: Boolean = false,
+    // Kullanıcının stil profili
+    val vucutTipi: String? = null,
+    val mevsim: String? = null,
+    // Vücut (tam boy) analizi
+    val analizFoto: Bitmap? = null,
+    val analizSonuc: AnalizCevabi? = null,
+    val analizGorsel: Bitmap? = null,
+    // Renk (yakın yüz) analizi
+    val renkFoto: Bitmap? = null,
+    val renkSonuc: RenkCevabi? = null,
+    val renkGorsel: Bitmap? = null,
+    val yuzKesiti: Bitmap? = null,
+    // Ölçüyle hesaplama
+    val olcuSonuc: OlcuCevabi? = null,
+    // Öneriler
+    val rapor: StilRaporu? = null,
+    val rehber: RehberCevabi? = null,
+    // Arayüz durumu (Loading / Success / Error)
     val yukleniyor: Boolean = false,
-    val mesaj: String = "Bir fotoğraf çek veya galeriden seç"
+    val yuklemeMetni: String = "Analiz ediliyor…",
+    val hata: String? = null,
+    val bilgi: String? = null,
+    val baglanti: Boolean? = null,       // null: kontrol edilmedi, true: bağlı, false: bağlantı yok
+    val sonucEkrani: SonucTuru? = null   // dolu ise sonuç ekranı açılır
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _durum = MutableStateFlow(EkranDurumu())
-    val durum: StateFlow<EkranDurumu> = _durum.asStateFlow()
+    private val tercihler = app.getSharedPreferences("stil_analiz", Context.MODE_PRIVATE)
 
-    // Sunucu çalışıyor mu?
+    private val _durum = MutableStateFlow(
+        UygulamaDurumu(premium = tercihler.getBoolean("premium", false))
+    )
+    val durum: StateFlow<UygulamaDurumu> = _durum.asStateFlow()
+
+    private fun guncelle(degisiklik: (UygulamaDurumu) -> UygulamaDurumu) {
+        _durum.value = degisiklik(_durum.value)
+    }
+
+    // ---------------- Hata mesajları ----------------
+    private fun hataMesaji(e: Throwable): String = when (e) {
+        is SocketTimeoutException ->
+            "Sunucu zamanında yanıt vermedi. Biraz bekleyip tekrar dene."
+        is HttpException -> sunucuHatasi(e)
+        is IOException ->
+            "Sunucuya ulaşılamadı. Bilgisayarda sunucunun açık olduğundan ve adb reverse komutunun çalıştığından emin ol."
+        else -> "Beklenmeyen bir hata oluştu. Lütfen tekrar dene."
+    }
+
+    private fun sunucuHatasi(e: HttpException): String {
+        val detay = try {
+            e.response()?.errorBody()?.string()?.let { JSONObject(it).optString("detail") }
+        } catch (x: Exception) {
+            null
+        }
+        return when {
+            !detay.isNullOrBlank() && !detay.startsWith("[") -> detay
+            e.code() >= 500 -> "Sunucuda bir hata oluştu (${e.code()}). Sunucu penceresindeki hata mesajını kontrol et."
+            else -> "İstek sunucu tarafından reddedildi (${e.code()})."
+        }
+    }
+
+    private fun basarisiz(e: Throwable) {
+        val baglantiYok = e is IOException
+        guncelle {
+            it.copy(
+                yukleniyor = false,
+                hata = hataMesaji(e),
+                baglanti = if (baglantiYok) false else it.baglanti
+            )
+        }
+    }
+
+    private fun yuklemeBasla(metin: String) =
+        guncelle { it.copy(yukleniyor = true, yuklemeMetni = metin, hata = null, bilgi = null) }
+
+    // ---------------- Fotoğraf hazırlama ve sıkıştırma ----------------
+    private suspend fun fotoOku(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
+        GoruntuYardimcisi.uridenBitmap(getApplication<Application>(), uri)
+            ?.let { GoruntuYardimcisi.kucult(it, 1024) } // uzun kenar en fazla 1024 px
+    }
+
+    private suspend fun dosyaParcasi(foto: Bitmap): MultipartBody.Part = withContext(Dispatchers.Default) {
+        val akis = ByteArrayOutputStream()
+        foto.compress(Bitmap.CompressFormat.JPEG, 85, akis) // %85 JPEG kalitesi
+        val baytlar = akis.toByteArray()
+        // "file" adı Python'daki file: UploadFile ile aynı olmalı
+        MultipartBody.Part.createFormData("file", "foto.jpg", baytlar.toRequestBody("image/jpeg".toMediaType()))
+    }
+
+    private suspend fun base64Gorsel(metin: String?): Bitmap? =
+        metin?.let { withContext(Dispatchers.Default) { GoruntuYardimcisi.base64tenBitmap(it) } }
+
+    // ---------------- Genel ----------------
+    fun mesajKapat() = guncelle { it.copy(hata = null, bilgi = null) }
+
+    fun sonucuAc(tur: SonucTuru) = guncelle { it.copy(sonucEkrani = tur) }
+
+    fun sonucuKapat() = guncelle { it.copy(sonucEkrani = null) }
+
     fun baglantiyiKontrolEt() {
         viewModelScope.launch {
-            _durum.value = _durum.value.copy(yukleniyor = true, mesaj = "Sunucu kontrol ediliyor...")
-            try {
-                val cevap = ApiClient.api.saglikKontrol()
-                _durum.value = _durum.value.copy(
-                    yukleniyor = false,
-                    mesaj = "✅ Sunucuya bağlandı: ${cevap.durum}"
-                )
+            guncelle { it.copy(baglanti = null) }
+            val bagli = try {
+                ApiClient.api.saglikKontrol()
+                true
             } catch (e: Exception) {
-                _durum.value = _durum.value.copy(
-                    yukleniyor = false,
-                    mesaj = "❌ Sunucuya bağlanılamadı: ${e.message}"
-                )
+                false
+            }
+            guncelle { it.copy(baglanti = bagli) }
+        }
+    }
+
+    // ---------------- Vücut analizi (fotoğraf) ----------------
+    fun analizFotoSecildi(uri: Uri) {
+        viewModelScope.launch {
+            val foto = try { fotoOku(uri) } catch (e: Exception) { null }
+            if (foto == null) {
+                guncelle { it.copy(hata = "Fotoğraf okunamadı. Başka bir fotoğraf dene.") }
+            } else {
+                guncelle { it.copy(analizFoto = foto, analizSonuc = null, analizGorsel = null, hata = null) }
             }
         }
     }
 
-    // Kamera veya galeriden fotoğraf geldiğinde
-    fun fotoSecildi(uri: Uri) {
+    fun analizEt(mod: String) {
+        val foto = _durum.value.analizFoto ?: return
+        if (_durum.value.yukleniyor) return
         viewModelScope.launch {
+            yuklemeBasla("Fotoğrafın analiz ediliyor…")
             try {
-                val bitmap = withContext(Dispatchers.IO) {
-                    GoruntuYardimcisi.uridenBitmap(getApplication<Application>(), uri)
-                        ?.let { GoruntuYardimcisi.kucult(it) }
-                }
-                if (bitmap == null) {
-                    _durum.value = _durum.value.copy(mesaj = "❌ Fotoğraf okunamadı")
+                val cevap = ApiClient.api.analizEt(dosyaParcasi(foto), mod)
+                val gorsel = base64Gorsel(cevap.islenmisGoruntu)
+                val vucutTamam = cevap.vucut?.basarili == true
+                val ciltTamam = cevap.cilt?.basarili == true
+
+                if (!vucutTamam && !ciltTamam) {
+                    val mesaj = cevap.vucut?.hata ?: cevap.cilt?.hata ?: "Fotoğrafta analiz yapılamadı."
+                    guncelle {
+                        it.copy(yukleniyor = false, analizSonuc = cevap, analizGorsel = gorsel, hata = mesaj, baglanti = true)
+                    }
                     return@launch
                 }
-                _durum.value = _durum.value.copy(
-                    secilenFoto = bitmap,
-                    islenmisFoto = null,
-                    mesaj = "Fotoğraf hazır. 'Analiz Et' butonuna bas."
-                )
+
+                guncelle {
+                    it.copy(
+                        analizSonuc = cevap,
+                        analizGorsel = gorsel,
+                        vucutTipi = if (vucutTamam) cevap.vucut?.tip else it.vucutTipi,
+                        mevsim = if (ciltTamam) cevap.cilt?.mevsim else it.mevsim,
+                        baglanti = true
+                    )
+                }
+                raporuGetir()
+                guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.VUCUT_FOTO) }
             } catch (e: Exception) {
-                _durum.value = _durum.value.copy(mesaj = "❌ Fotoğraf okunamadı: ${e.message}")
+                basarisiz(e)
             }
         }
     }
 
-    // Fotoğrafı sunucuya gönder
-    fun analizEt() {
-        val foto = _durum.value.secilenFoto ?: return
+    // ---------------- Vücut analizi (ölçü) ----------------
+    fun olcuHesapla(gogus: Double, bel: Double, kalca: Double) {
+        if (_durum.value.yukleniyor) return
         viewModelScope.launch {
-            _durum.value = _durum.value.copy(yukleniyor = true, mesaj = "Fotoğraf gönderiliyor...")
+            yuklemeBasla("Vücut tipin hesaplanıyor…")
             try {
-                val baytlar = withContext(Dispatchers.Default) { GoruntuYardimcisi.jpegBaytlari(foto) }
-                val govde = baytlar.toRequestBody("image/jpeg".toMediaType())
-                // "file" adı Python'daki file: UploadFile ile aynı olmalı!
-                val parca = MultipartBody.Part.createFormData("file", "foto.jpg", govde)
-
-                val cevap = ApiClient.api.analizEt(parca)
-
-                val islenmis = cevap.islenmisGoruntu?.let {
-                    withContext(Dispatchers.Default) { GoruntuYardimcisi.base64tenBitmap(it) }
-                }
-                _durum.value = _durum.value.copy(
-                    yukleniyor = false,
-                    islenmisFoto = islenmis,
-                    mesaj = "✅ ${cevap.mesaj} (${cevap.genislik} x ${cevap.yukseklik})"
-                )
+                val cevap = ApiClient.api.olcu(OlcuIstegi(gogus, bel, kalca))
+                guncelle { it.copy(olcuSonuc = cevap, vucutTipi = cevap.tip, baglanti = true) }
+                raporuGetir()
+                guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.OLCU) }
             } catch (e: Exception) {
-                _durum.value = _durum.value.copy(
-                    yukleniyor = false,
-                    mesaj = "❌ Analiz başarısız: ${e.message}"
-                )
+                basarisiz(e)
             }
         }
+    }
+
+    // ---------------- Renk analizi ----------------
+    fun renkFotoSecildi(uri: Uri) {
+        viewModelScope.launch {
+            val foto = try { fotoOku(uri) } catch (e: Exception) { null }
+            if (foto == null) {
+                guncelle { it.copy(hata = "Fotoğraf okunamadı. Başka bir fotoğraf dene.") }
+            } else {
+                guncelle {
+                    it.copy(renkFoto = foto, renkSonuc = null, renkGorsel = null, yuzKesiti = null, hata = null)
+                }
+            }
+        }
+    }
+
+    fun renkAnalizEt() {
+        val foto = _durum.value.renkFoto ?: return
+        if (_durum.value.yukleniyor) return
+        viewModelScope.launch {
+            yuklemeBasla("Renklerin analiz ediliyor…")
+            try {
+                val cevap = ApiClient.api.renkAnalizi(dosyaParcasi(foto))
+                if (!cevap.basarili) {
+                    guncelle {
+                        it.copy(yukleniyor = false, renkSonuc = cevap, hata = cevap.hata ?: "Renk analizi yapılamadı.", baglanti = true)
+                    }
+                    return@launch
+                }
+                val kesit = base64Gorsel(cevap.yuzKesiti)
+                val gorsel = base64Gorsel(cevap.islenmisGoruntu)
+                guncelle {
+                    it.copy(
+                        renkSonuc = cevap,
+                        renkGorsel = gorsel,
+                        yuzKesiti = kesit,
+                        mevsim = cevap.mevsim ?: it.mevsim,
+                        baglanti = true
+                    )
+                }
+                raporuGetir()
+                guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.RENK) }
+            } catch (e: Exception) {
+                basarisiz(e)
+            }
+        }
+    }
+
+    // ---------------- Stil raporu ve rehber ----------------
+    private suspend fun raporuGetir() {
+        val d = _durum.value
+        if (d.vucutTipi == null && d.mevsim == null) return
+        try {
+            val rapor = ApiClient.api.rapor(RaporIstegi(d.vucutTipi, d.mevsim, d.premium))
+            guncelle { it.copy(rapor = rapor) }
+        } catch (e: Exception) {
+            guncelle { it.copy(hata = hataMesaji(e)) }
+        }
+    }
+
+    fun rehberYukle(zorla: Boolean = false) {
+        if (_durum.value.rehber != null && !zorla) return
+        viewModelScope.launch {
+            yuklemeBasla("Rehber yükleniyor…")
+            try {
+                val rehber = ApiClient.api.rehber()
+                guncelle { it.copy(yukleniyor = false, rehber = rehber, baglanti = true) }
+            } catch (e: Exception) {
+                basarisiz(e)
+            }
+        }
+    }
+
+    // ---------------- Premium (demo ödeme) ----------------
+    fun premiumAc() = premiumAyarla(true)
+
+    fun premiumKapat() = premiumAyarla(false)
+
+    private fun premiumAyarla(acik: Boolean) {
+        tercihler.edit().putBoolean("premium", acik).apply()
+        guncelle {
+            it.copy(premium = acik, bilgi = if (acik) "Premium üyeliğin aktif. Tüm özellikler açıldı." else null)
+        }
+        viewModelScope.launch { raporuGetir() }
     }
 }

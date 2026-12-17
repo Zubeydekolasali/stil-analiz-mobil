@@ -10,7 +10,7 @@ Kotlin, Jetpack Compose, Material 3, Retrofit, MVVM (ViewModel + StateFlow)
 
 ## 🚀 Aşamalar
 - [x] **Aşama 1:** Kamera ve galeri, Retrofit ile sunucu bağlantısı, işlenmiş fotoğrafın gösterimi
-- [ ] **Aşama 2:** Analiz modları ve vücut/cilt sonuç kartları
+- [x] **Aşama 2:** Analiz modları ve vücut/cilt sonuç kartları
 - [ ] **Aşama 3:** Premium tasarım, renk analizi bölümü, kombin önerileri, rehber ve premium üyelik
 
 ## ▶️ Çalıştırma

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.StilAnaliz" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.StilAnaliz" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Açılışta beyaz yerine marka bej rengi görünsün -->
+        <item name="android:windowBackground">#EFE8DF</item>
+    </style>
 </resources>
