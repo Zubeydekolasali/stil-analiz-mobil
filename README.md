@@ -1,19 +1,28 @@
 # 📱 Stil Analiz – Mobil Uygulama
 
-Kullanıcının fotoğrafından **vücut tipini** ve **ten rengini** analiz ederek uygun kesimde ve renkte kıyafet öneren Android uygulaması.
+Kullanıcının fotoğrafından ya da ölçülerinden **vücut tipini**, yüz fotoğrafından **renk mevsimini** bulan ve uygun kesimde, renkte kıyafet öneren Android uygulaması.
 Bu depo **Mobil Programlama** dersi projesidir.
 
 🔬 Görüntü işleme sunucusu deposu: https://github.com/Zubeydekolasali/stil-analiz-goruntu-isleme
 
 ## 🛠️ Teknolojiler
-Kotlin, Jetpack Compose, Material 3, Retrofit, MVVM (ViewModel + StateFlow)
+Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel + StateFlow), SharedPreferences
 
 ## 🚀 Aşamalar
 - [x] **Aşama 1:** Kamera ve galeri, Retrofit ile sunucu bağlantısı, işlenmiş fotoğrafın gösterimi
 - [x] **Aşama 2:** Analiz modları ve vücut/cilt sonuç kartları
-- [ ] **Aşama 3:** Premium tasarım, renk analizi bölümü, kombin önerileri, rehber ve premium üyelik
+- [x] **Aşama 3:** Premium tasarım, renk analizi bölümü, kombin önerileri, rehber ve premium üyelik
+
+## ✨ Özellikler
+- Tanıtım ekranı ve marka renk paleti (#b1bdc0, #b29f91, #cb8a58, #562b1a, #627281)
+- Vücut analizi: **Fotoğrafla** veya **Ölçülerimle** (göğüs, bel, kalça; anlık hata kontrolü)
+- Yakın çekim yüzden renk mevsimi analizi, renk paleti ve kaçınılacak renkler
+- Sonuç ekranı, kombin çizimleri ve kişisel stil raporu
+- Kategorili stil rehberi
+- Premium (demo): tüm kombinler ve sanal renk denemesi
+- Yükleniyor / başarılı / hata durumları, fotoğrafı göndermeden önce sıkıştırma (1024 px, JPEG %85), gizlilik notları
 
 ## ▶️ Çalıştırma
-1. Görüntü işleme sunucusunu başlatın.
+1. Görüntü işleme sunucusunu başlatın (`baslat.bat`).
 2. Projeyi Android Studio ile açın ve emülatörde çalıştırın.
-3. Emülatör için şu komutu çalıştırın: `adb reverse tcp:8000 tcp:8000`
+3. Emülatör için şu komutu çalıştırın: `adb reverse tcp:8000 tcp:8000` (`baslat.bat` bunu kendisi yapar).
