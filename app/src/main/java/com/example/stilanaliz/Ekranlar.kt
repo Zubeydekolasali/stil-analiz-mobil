@@ -253,6 +253,24 @@ fun VucutEkrani(
             val foto = durum.analizFoto
             if (foto != null) {
                 FotoOnizleme(foto)
+
+                // Uzaktan çekilen tam boy fotoğrafta yüz küçük kalır; ten için yakın yüz fotoğrafı eklenebilir
+                StilKarti {
+                    Text("YAKIN YÜZ FOTOĞRAFI (İSTEĞE BAĞLI)", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+                    Text(
+                        "Vücut uzaktan, ten yakından daha doğru ölçülür. Yüz fotoğrafı eklemezsen yüzün tam boy fotoğraftan kırpılıp büyütülür.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = YumusakMetin
+                    )
+                    val yuz = durum.yuzFoto
+                    if (yuz != null) {
+                        FotoOnizleme(yuz, 140.dp)
+                        IkincilButon("Yüz fotoğrafını kaldır", onClick = { vm.yuzFotoKaldir() }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        FotoSecici { vm.yuzFotoSecildi(it) }
+                    }
+                }
+
                 AnaButon(
                     "Tam analiz: vücut + ten",
                     onClick = { vm.analizEt("hepsi") },

@@ -34,6 +34,7 @@ data class UygulamaDurumu(
     val analizFoto: Bitmap? = null,
     val analizSonuc: AnalizCevabi? = null,
     val analizGorsel: Bitmap? = null,
+    val yuzFoto: Bitmap? = null,          // "İkisi birden" için isteğe bağlı yakın yüz fotoğrafı
     // Renk (yakın yüz) analizi
     val renkFoto: Bitmap? = null,
     val renkSonuc: RenkCevabi? = null,
@@ -109,12 +110,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             ?.let { GoruntuYardimcisi.kucult(it, 1024) } // uzun kenar en fazla 1024 px
     }
 
-    private suspend fun dosyaParcasi(foto: Bitmap): MultipartBody.Part = withContext(Dispatchers.Default) {
+    private suspend fun dosyaParcasi(foto: Bitmap, ad: String = "file"): MultipartBody.Part = withContext(Dispatchers.Default) {
         val akis = ByteArrayOutputStream()
         foto.compress(Bitmap.CompressFormat.JPEG, 85, akis) // %85 JPEG kalitesi
         val baytlar = akis.toByteArray()
         // "file" adı Python'daki file: UploadFile ile aynı olmalı
-        MultipartBody.Part.createFormData("file", "foto.jpg", baytlar.toRequestBody("image/jpeg".toMediaType()))
+        MultipartBody.Part.createFormData(ad, "$ad.jpg", baytlar.toRequestBody("image/jpeg".toMediaType()))
     }
 
     private suspend fun base64Gorsel(metin: String?): Bitmap? =
@@ -152,13 +153,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun yuzFotoSecildi(uri: Uri) {
+        viewModelScope.launch {
+            val foto = try { fotoOku(uri) } catch (e: Exception) { null }
+            if (foto == null) {
+                guncelle { it.copy(hata = "Fotoğraf okunamadı. Başka bir fotoğraf dene.") }
+            } else {
+                guncelle { it.copy(yuzFoto = foto, hata = null) }
+            }
+        }
+    }
+
+    fun yuzFotoKaldir() = guncelle { it.copy(yuzFoto = null) }
+
     fun analizEt(mod: String) {
         val foto = _durum.value.analizFoto ?: return
         if (_durum.value.yukleniyor) return
         viewModelScope.launch {
             yuklemeBasla("Fotoğrafın analiz ediliyor…")
             try {
-                val cevap = ApiClient.api.analizEt(dosyaParcasi(foto), mod)
+                val yuzParcasi = if (mod != "vucut") _durum.value.yuzFoto?.let { dosyaParcasi(it, "yuz") } else null
+                val cevap = ApiClient.api.analizEt(dosyaParcasi(foto), yuzParcasi, mod)
                 val gorsel = base64Gorsel(cevap.islenmisGoruntu)
                 val vucutTamam = cevap.vucut?.basarili == true
                 val ciltTamam = cevap.cilt?.basarili == true
@@ -177,7 +192,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         analizGorsel = gorsel,
                         vucutTipi = if (vucutTamam) cevap.vucut?.tip else it.vucutTipi,
                         mevsim = if (ciltTamam) cevap.cilt?.mevsim else it.mevsim,
-                        baglanti = true
+                        baglanti = true,
+                        bilgi = when {
+                            mod == "hepsi" && vucutTamam && !ciltTamam ->
+                                "Vücut analizi tamam. Ten için 'Yüz fotoğrafı ekle' ile yakın bir yüz fotoğrafı da seç."
+                            mod == "hepsi" && !vucutTamam && ciltTamam ->
+                                "Ten analizi tamam. Vücut analizi için boydan, tam boy bir fotoğraf gerekli."
+                            else -> null
+                        }
                     )
                 }
                 raporuGetir()

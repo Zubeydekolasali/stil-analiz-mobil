@@ -1,5 +1,8 @@
 package com.example.stilanaliz
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,10 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // ================= Kişisel stil raporu =================
 @Composable
@@ -172,13 +179,26 @@ fun KombinKarti(kombin: Kombin) {
     val parcalar = kombin.parcalar.orEmpty()
     StilKarti {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Bej)
-                    .padding(10.dp)
-            ) {
-                KiyafetCizimi(parcalar)
+            val foto = kombinFotosu(kombin.foto)
+            if (foto != null) {
+                // Gerçek bir insanın giydiği örnek kombin
+                Image(
+                    bitmap = foto.asImageBitmap(),
+                    contentDescription = kombin.baslik,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 120.dp, height = 176.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                )
+            } else {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Bej)
+                        .padding(10.dp)
+                ) {
+                    KiyafetCizimi(parcalar)
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(kombin.baslik, style = MaterialTheme.typography.titleLarge, color = Kahve)
@@ -192,4 +212,22 @@ fun KombinKarti(kombin: Kombin) {
             }
         }
     }
+}
+
+// İndirilen kombin fotoğrafları tekrar indirilmesin diye bellekte tutulur
+private val kombinFotoOnbellegi = mutableMapOf<String, Bitmap>()
+
+@Composable
+private fun kombinFotosu(yol: String?): Bitmap? {
+    val sonuc by produceState(initialValue = yol?.let { kombinFotoOnbellegi[it] }, yol) {
+        if (yol == null || value != null) return@produceState
+        value = try {
+            withContext(Dispatchers.IO) {
+                ApiClient.api.dosyaIndir(yol).byteStream().use { BitmapFactory.decodeStream(it) }
+            }?.also { kombinFotoOnbellegi[yol] = it }
+        } catch (e: Exception) {
+            null   // fotoğraf alınamazsa çizim gösterilir
+        }
+    }
+    return sonuc
 }

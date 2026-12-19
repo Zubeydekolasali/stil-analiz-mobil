@@ -17,7 +17,8 @@ Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel +
 - Tanıtım ekranı ve marka renk paleti (#b1bdc0, #b29f91, #cb8a58, #562b1a, #627281)
 - Vücut analizi: **Fotoğrafla** veya **Ölçülerimle** (göğüs, bel, kalça; anlık hata kontrolü)
 - Yakın çekim yüzden renk mevsimi analizi, renk paleti ve kaçınılacak renkler
-- Sonuç ekranı, kombin çizimleri ve kişisel stil raporu
+- Tam analizde isteğe bağlı ikinci, yakın yüz fotoğrafı (vücut uzaktan, ten yakından)
+- Sonuç ekranı, gerçek kombin fotoğrafları ve kişisel stil raporu
 - Kategorili stil rehberi
 - Premium (demo): tüm kombinler ve sanal renk denemesi
 - Yükleniyor / başarılı / hata durumları, fotoğrafı göndermeden önce sıkıştırma (1024 px, JPEG %85), gizlilik notları

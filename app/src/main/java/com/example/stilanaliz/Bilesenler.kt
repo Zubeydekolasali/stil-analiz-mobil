@@ -297,6 +297,9 @@ fun CiltSonucKarti(c: CiltSonucu) {
                     Text("Renk mevsimi: ${c.mevsim}", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
                 }
             }
+            c.aciklamaNotu?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+            }
         } else {
             Text(c.hata ?: "Cilt analizi yapılamadı.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF7A2E1A))
         }

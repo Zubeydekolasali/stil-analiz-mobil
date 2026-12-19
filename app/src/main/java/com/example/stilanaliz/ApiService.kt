@@ -2,6 +2,8 @@ package com.example.stilanaliz
 
 import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
+import retrofit2.http.Url
+import okhttp3.ResponseBody
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -33,7 +35,9 @@ data class CiltSonucu(
     @SerializedName("alt_ton") val altTon: String?,
     val mevsim: String?,
     val ita: Double?,
-    @SerializedName("renk_hex") val renkHex: String?
+    @SerializedName("renk_hex") val renkHex: String?,
+    // Ten rengi nereden ölçüldü (yakın yüz / kırpılmış yüz) açıklaması
+    @SerializedName("not") val aciklamaNotu: String? = null
 )
 
 data class AnalizCevabi(
@@ -42,7 +46,8 @@ data class AnalizCevabi(
     val yukseklik: Int,
     val vucut: VucutSonucu?,
     val cilt: CiltSonucu?,
-    @SerializedName("islenmis_goruntu") val islenmisGoruntu: String?
+    @SerializedName("islenmis_goruntu") val islenmisGoruntu: String?,
+    @SerializedName("yuz_goruntu") val yuzGoruntu: String? = null
 )
 
 // ================= Renk analizi (yakın yüz) =================
@@ -109,7 +114,11 @@ data class KombinParcasi(
     val sekil: String?
 )
 
-data class Kombin(val baslik: String, val parcalar: List<KombinParcasi>?)
+data class Kombin(
+    val baslik: String,
+    val parcalar: List<KombinParcasi>?,
+    val foto: String? = null   // gerçek kombin fotoğrafının sunucudaki yolu (kombin-foto/...)
+)
 
 data class StilRaporu(
     val vucut: VucutBilgisi?,
@@ -142,6 +151,7 @@ interface ApiService {
     @POST("analyze")
     suspend fun analizEt(
         @Part file: MultipartBody.Part,
+        @Part yuz: MultipartBody.Part?,   // isteğe bağlı yakın yüz fotoğrafı (null ise gönderilmez)
         @Query("mod") mod: String
     ): AnalizCevabi
 
@@ -157,6 +167,10 @@ interface ApiService {
 
     @GET("rehber")
     suspend fun rehber(): RehberCevabi
+
+    // Kombin fotoğrafı gibi dosyaları indirir
+    @GET
+    suspend fun dosyaIndir(@Url yol: String): ResponseBody
 }
 
 object ApiClient {
