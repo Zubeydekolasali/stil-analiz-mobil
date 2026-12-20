@@ -18,7 +18,8 @@ enum class Sekme(val baslik: String, val simge: String) {
     ANA("Ana Sayfa", "⌂"),
     VUCUT("Vücut", "◎"),
     RENK("Renk", "◐"),
-    REHBER("Rehber", "❖")
+    REHBER("Rehber", "❖"),
+    GECMIS("Geçmiş", "☰")
 }
 
 @Composable
@@ -126,6 +127,7 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                         )
                         Sekme.RENK -> RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
                         Sekme.REHBER -> RehberEkrani(vm = vm, durum = durum)
+                        Sekme.GECMIS -> GecmisEkrani(vm = vm, durum = durum)
                     }
                 }
             }

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- QR stil kartı ekranı (Hafta 12'deki gibi klasik XML + ConstraintLayout) -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/qrAna"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EFE8DF"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/txtQrBaslik"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="QR STİL KARTI"
+        android:textColor="#562B1A"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.1"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/txtQrBilgi"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textColor="#6E5A4E"
+        android:textSize="15sp"
+        app:layout_constraintTop_toBottomOf="@id/txtQrBaslik"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <ImageView
+        android:id="@+id/imgQR"
+        android:layout_width="260dp"
+        android:layout_height="260dp"
+        android:layout_marginTop="24dp"
+        android:background="#FFFFFF"
+        android:contentDescription="Stil profilinin QR kodu"
+        android:padding="8dp"
+        app:layout_constraintTop_toBottomOf="@id/txtQrBilgi"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <Button
+        android:id="@+id/btnQrKaydet"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="#562B1A"
+        android:text="PNG olarak kaydet"
+        android:textAllCaps="false"
+        android:textColor="#FAF7F2"
+        app:layout_constraintTop_toBottomOf="@id/imgQR"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <Button
+        android:id="@+id/btnQrGeri"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#CB8A58"
+        android:text="Geri dön"
+        android:textAllCaps="false"
+        android:textColor="#2E1A12"
+        app:layout_constraintTop_toBottomOf="@id/btnQrKaydet"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,135 @@
+# arayuz_testi.py - Emülatörde uçtan uca arayüz testi (adb + uiautomator)
+"""
+Uygulamayı açar, Geçmiş sekmesine gider, profili elle düzeltir (Room'a kayıt düşer),
+QR stil kartını açar ve her adımda ekran görüntüsü alır.
+Çalıştırma (Anaconda Prompt): python arayuz_testi.py
+Çıktı: arayuz_testi/ klasöründe PNG'ler ve arayuz_testi_sonuc.txt
+"""
+import os
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ADB = str(Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk" / "platform-tools" / "adb.exe")
+KLASOR = Path(__file__).parent / "arayuz_testi"
+KLASOR.mkdir(exist_ok=True)
+SONUC = []
+
+
+def adb(*arg, cikti=False):
+    r = subprocess.run([ADB, *arg], capture_output=True)
+    return r.stdout if cikti else r.returncode
+
+
+def ekran(ad):
+    (KLASOR / f"{ad}.png").write_bytes(adb("exec-out", "screencap", "-p", cikti=True))
+
+
+def dugumler():
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml", cikti=True).decode("utf-8", "ignore")
+    return list(ET.fromstring(xml[xml.find("<"):]).iter("node"))
+
+
+def bul(metin, tam=True):
+    for n in dugumler():
+        t = n.get("text", "") or n.get("content-desc", "")
+        t, m = t.casefold(), metin.casefold()
+        if (t == m) if tam else (m in t):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+    return None
+
+
+def bekle_bul(metin, tam=True, sure=30):
+    """Yavaş açılışlarda (ilk kurulum, yazılımsal grafik) öğe görünene kadar bekler."""
+    bitis = time.time() + sure
+    while time.time() < bitis:
+        yer = bul(metin, tam)
+        if yer is not None:
+            return yer
+        time.sleep(1.5)
+    return None
+
+
+def dokun(metin, tam=True, bekle=1.5, zorunlu=True):
+    yer = bekle_bul(metin, tam)
+    if yer is None:
+        SONUC.append(f"BULUNAMADI: '{metin}'")
+        if zorunlu:
+            raise RuntimeError(metin)
+        return False
+    adb("shell", "input", "tap", str(yer[0]), str(yer[1]))
+    time.sleep(bekle)
+    return True
+
+
+def kaydir():
+    adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+    time.sleep(1)
+
+
+def kontrol(ad, kosul):
+    SONUC.append(f"{'GEÇTİ' if kosul else 'KALDI'}  {ad}")
+
+
+def main():
+    adb("shell", "am", "force-stop", "com.example.stilanaliz")
+    adb("shell", "am", "start", "-n", "com.example.stilanaliz/.MainActivity")
+    time.sleep(5)
+    ekran("1_tanitim")
+    # Yazılımsal grafikte ilk açılış yavaş olabilir: düğmeyi 90 sn bekle
+    if bekle_bul("Hadi Başlayalım", sure=90) is None:
+        raise RuntimeError("Hadi Başlayalım")
+    dokun("Hadi Başlayalım", bekle=4)
+    ekran("2_ana_sayfa")
+    kontrol("Alt menüde Geçmiş sekmesi var", bekle_bul("Geçmiş") is not None)
+    dokun("Geçmiş", bekle=2)
+    ekran("3_gecmis")
+    kontrol("Geçmiş ekranı açıldı", bul("PROFİLİ ELLE DÜZELT") is not None)
+
+    # Profili elle düzelt: Vücut tipi ve renk mevsimi seç
+    dokun("Seç", bekle=1.2)
+    dokun("Kum Saati", bekle=1.2)
+    dokun("Seç", bekle=1.2)
+    dokun("Kış", bekle=1.2)
+    dokun("Düzeltmeyi kaydet", bekle=3)
+    ekran("4_duzeltme_kaydedildi")
+    kaydir()
+    ekran("5_kayitlar")
+    kontrol("Room'a 'Elle düzeltme' kaydı düştü", bul("ELLE DÜZELTME", tam=False) is not None)
+    kontrol("Kayıt metni doğru", bul("Kum Saati · Kış", tam=False) is not None)
+
+    # Uygulamayı kapatıp aç: kayıt kalıcı mı? (veri tabanı testi)
+    adb("shell", "am", "force-stop", "com.example.stilanaliz")
+    adb("shell", "am", "start", "-n", "com.example.stilanaliz/.MainActivity")
+    time.sleep(5)
+    dokun("Hadi Başlayalım", bekle=2.5)
+    dokun("Geçmiş", bekle=2)
+    kaydir()
+    ekran("6_yeniden_acilinca")
+    kontrol("Uygulama kapanıp açılınca kayıt duruyor", bul("ELLE DÜZELTME", tam=False) is not None)
+
+    # QR stil kartı (profil yeniden açılışta boş olduğu için önce kaydı profile yükle)
+    dokun("Profile yükle", bekle=3)
+    adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+    time.sleep(1)
+    dokun("QR stil kartı oluştur", bekle=4)
+    ekran("7_qr_karti")
+    kontrol("QR ekranı açıldı", bul("QR STİL KARTI") is not None)
+    kontrol("QR metninde vücut tipi var", bul("Vücut tipi: Kum Saati", tam=False) is not None)
+    dokun("Geri dön", bekle=2)
+    kontrol("Geri dön ile uygulamaya dönüldü", bul("PROFİLİ ELLE DÜZELT") is not None)
+    ekran("8_geri")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as hata:
+        SONUC.append(f"TEST DURDU: {hata}")
+        ekran("hata_aninda")
+    (KLASOR.parent / "arayuz_testi_sonuc.txt").write_text("\n".join(SONUC) + "\n", encoding="utf-8")
+    print("\n".join(SONUC))

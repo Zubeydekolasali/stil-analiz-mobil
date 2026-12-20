@@ -28,6 +28,12 @@
             </intent-filter>
         </activity>
 
+        <!-- QR stil kartı: klasik XML ekran, Intent ile açılır -->
+        <activity
+            android:name=".QrStilKartiActivity"
+            android:exported="false"
+            android:theme="@style/Theme.StilAnaliz.Klasik" />
+
         <!-- Kameranın çektiği fotoğrafı kaydetmek için -->
         <provider
             android:name="androidx.core.content.FileProvider"

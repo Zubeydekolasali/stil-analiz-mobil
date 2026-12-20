@@ -6,7 +6,7 @@ Bu depo **Mobil Programlama** dersi projesidir.
 🔬 Görüntü işleme sunucusu deposu: https://github.com/Zubeydekolasali/stil-analiz-goruntu-isleme
 
 ## 🛠️ Teknolojiler
-Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel + StateFlow), SharedPreferences
+Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel + StateFlow), Room, ZXing, SharedPreferences
 
 ## 🚀 Aşamalar
 - [x] **Aşama 1:** Kamera ve galeri, Retrofit ile sunucu bağlantısı, işlenmiş fotoğrafın gösterimi
@@ -20,6 +20,9 @@ Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel +
 - Tam analizde isteğe bağlı ikinci, yakın yüz fotoğrafı (vücut uzaktan, ten yakından)
 - Sonuç ekranı, gerçek kombin fotoğrafları ve kişisel stil raporu
 - Kategorili stil rehberi
+- Geçmiş sekmesi: analizler Room veri tabanında saklanır, profil elle düzeltilebilir (Hafta 10)
+- QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG kaydedilir; klasik XML ekran + Intent (Hafta 6, 12)
+- Testler: 12 birim testi (ölçü doğrulama, QR metni) ve emülatörde uçtan uca arayüz testi (arayuz_testi.py)
 - Premium (demo): tüm kombinler ve sanal renk denemesi
 - Yükleniyor / başarılı / hata durumları, fotoğrafı göndermeden önce sıkıştırma (1024 px, JPEG %85), gizlilik notları
 

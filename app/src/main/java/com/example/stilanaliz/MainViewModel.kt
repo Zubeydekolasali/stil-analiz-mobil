@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -62,6 +64,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         UygulamaDurumu(premium = tercihler.getBoolean("premium", false))
     )
     val durum: StateFlow<UygulamaDurumu> = _durum.asStateFlow()
+
+    // ---------------- Room: analiz geçmişi ----------------
+    private val dao = StilVeritabani.getir(app).analizDao()
+
+    // Veri tabanındaki kayıtlar; tablo değişince ekran kendiliğinden yenilenir
+    val gecmis: StateFlow<List<AnalizKaydi>> =
+        dao.tumu().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private suspend fun gecmiseKaydet(tur: String, ozet: String) {
+        val d = _durum.value
+        try {
+            dao.ekle(AnalizKaydi(tarih = System.currentTimeMillis(), tur = tur,
+                vucutTipi = d.vucutTipi, mevsim = d.mevsim, ozet = ozet))
+        } catch (e: Exception) {
+            // Kayıt başarısız olsa da analiz sonucu gösterilmeye devam eder
+        }
+    }
+
+    fun kayitSil(kayit: AnalizKaydi) = viewModelScope.launch { dao.sil(kayit) }
+
+    fun gecmisiTemizle() = viewModelScope.launch { dao.hepsiniSil() }
+
+    // Eski bir kaydı tekrar profil olarak kullan
+    fun kayittanYukle(kayit: AnalizKaydi) {
+        viewModelScope.launch {
+            guncelle { it.copy(vucutTipi = kayit.vucutTipi ?: it.vucutTipi, mevsim = kayit.mevsim ?: it.mevsim,
+                bilgi = "Kayıt profiline yüklendi.") }
+            raporuGetir()
+        }
+    }
+
+    // Analiz yanlışsa kullanıcı doğrusunu seçer; kayıt "Elle düzeltme" olarak saklanır
+    fun profiliElleDuzelt(tip: String?, mevsim: String?) {
+        viewModelScope.launch {
+            guncelle { it.copy(vucutTipi = tip, mevsim = mevsim, bilgi = "Profilin güncellendi. Öneriler yenilendi.") }
+            gecmiseKaydet("Elle düzeltme", "${tip ?: "-"} · ${mevsim ?: "-"}")
+            raporuGetir()
+        }
+    }
 
     private fun guncelle(degisiklik: (UygulamaDurumu) -> UygulamaDurumu) {
         _durum.value = degisiklik(_durum.value)
@@ -203,6 +244,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 raporuGetir()
+                gecmiseKaydet("Fotoğraf", listOfNotNull(
+                    cevap.vucut?.takeIf { it.basarili }?.tip,
+                    cevap.cilt?.takeIf { it.basarili }?.let { "${it.tenTonu} ten, ${it.mevsim}" }
+                ).joinToString(" · "))
                 guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.VUCUT_FOTO) }
             } catch (e: Exception) {
                 basarisiz(e)
@@ -219,6 +264,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val cevap = ApiClient.api.olcu(OlcuIstegi(gogus, bel, kalca))
                 guncelle { it.copy(olcuSonuc = cevap, vucutTipi = cevap.tip, baglanti = true) }
                 raporuGetir()
+                gecmiseKaydet("Ölçü", "Göğüs ${gogus.toInt()} · Bel ${bel.toInt()} · Kalça ${kalca.toInt()} cm → ${cevap.tip}")
                 guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.OLCU) }
             } catch (e: Exception) {
                 basarisiz(e)
@@ -265,6 +311,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 raporuGetir()
+                gecmiseKaydet("Renk", "${cevap.mevsim} · ${cevap.cilt?.altTon ?: "-"} alt ton · ${cevap.kontrast ?: "-"} kontrast")
                 guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.RENK) }
             } catch (e: Exception) {
                 basarisiz(e)
