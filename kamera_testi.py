@@ -23,6 +23,20 @@ if A.bekle_bul("Hadi Başlayalım", sure=90):
     pid = subprocess.run([A.ADB, "shell", "pidof", "com.example.stilanaliz"], capture_output=True, text=True).stdout.strip()
     sonuc.append("GEÇTİ  Kameradan geri dönünce uygulama çalışıyor" if pid else "KALDI  Uygulama kapandı")
     A.ekran("k3_geri_donus")
+    # Kamerayı çevir: ön kamera seçip çek
+    on = A.dokun("Ön kamera (selfie)", bekle=2, zorunlu=False)
+    sonuc.append("GEÇTİ  'Ön kamera' seçeneği var" if on else "KALDI  'Ön kamera' seçeneği yok")
+    if on:
+        A.ekran("k3b_on_secili")
+        A.dokun("Ön kamera ile çek", bekle=8, zorunlu=False)
+        A.ekran("k3c_on_kamera")
+        odak = subprocess.run([A.ADB, "shell", "dumpsys", "activity", "activities"], capture_output=True, text=True, errors="ignore").stdout
+        acik = [l for l in odak.splitlines() if "topResumedActivity" in l]
+        sonuc.append("GEÇTİ  Ön kamera ile kamera uygulaması açıldı" if acik and "camera" in acik[0].lower() else "KALDI  Ön kamerayla açılmadı")
+        A.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(4)
+        pid = subprocess.run([A.ADB, "shell", "pidof", "com.example.stilanaliz"], capture_output=True, text=True).stdout.strip()
+        sonuc.append("GEÇTİ  Ön kameradan dönünce uygulama çalışıyor" if pid else "KALDI  Uygulama kapandı")
     # Tercihlerim kartı (Geçmiş sekmesi)
     if A.dokun("Geçmiş", bekle=3, zorunlu=False):
         A.ekran("k4_gecmis_tercihler")

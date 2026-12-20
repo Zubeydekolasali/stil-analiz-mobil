@@ -115,7 +115,21 @@ def main():
     kontrol("Uygulama kapanıp açılınca kayıt duruyor", bul("ELLE DÜZELTME", tam=False) is not None)
 
     # QR stil kartı (profil yeniden açılışta boş olduğu için önce kaydı profile yükle)
-    dokun("Profile yükle", bekle=3)
+    # Emülatör saati gerçek saatten farklı olabildiği için listedeki ilk kayıt her zaman bizim
+    # kaydımız olmayabilir: "Kum Saati · Kış" yazan kartın kendi "Profile yükle" düğmesine basılır.
+    kart = bul("Kum Saati · Kış", tam=False)
+    dugmeler = []
+    for n in dugumler():
+        if (n.get("text", "") or n.get("content-desc", "")) == "Profile yükle":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            dugmeler.append(((x1 + x2) // 2, (y1 + y2) // 2))
+    ustteki = [d for d in dugmeler if kart and d[1] < kart[1]]
+    if ustteki:
+        hedef = max(ustteki, key=lambda d: d[1])
+        adb("shell", "input", "tap", str(hedef[0]), str(hedef[1]))
+        time.sleep(3)
+    else:
+        dokun("Profile yükle", bekle=3)
     for _ in range(4):   # sayfanın başına dön (QR kartı en üstte)
         adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
         time.sleep(0.8)
