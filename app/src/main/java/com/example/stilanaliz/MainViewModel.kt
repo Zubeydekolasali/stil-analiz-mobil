@@ -32,6 +32,14 @@ data class UygulamaDurumu(
     // Kullanıcı tercihleri (SharedPreferences'ta saklanır)
     val etekIstemiyor: Boolean = false,
     val kacinilanRenkler: Set<String> = emptySet(),
+    // Profil (isteğe bağlı): "kadin" / "erkek" / null ve boy (cm). Öneriler buna göre değişir.
+    val cinsiyet: String? = null,
+    val boy: Int? = null,
+    // Keşfet
+    val kesfet: KesfetCevabi? = null,
+    val haberler: HaberCevabi? = null,
+    val moduller: ModulCevabi? = null,
+    val uyarlamalar: Map<String, UyarlamaCevabi> = emptyMap(),
     // Kullanıcının stil profili
     val vucutTipi: String? = null,
     val mevsim: String? = null,
@@ -67,7 +75,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         UygulamaDurumu(
             premium = tercihler.getBoolean("premium", false),
             etekIstemiyor = tercihler.getBoolean("etek_istemiyor", false),
-            kacinilanRenkler = tercihler.getStringSet("kacinilan_renkler", emptySet()).orEmpty().toSet()
+            kacinilanRenkler = tercihler.getStringSet("kacinilan_renkler", emptySet()).orEmpty().toSet(),
+            cinsiyet = tercihler.getString("cinsiyet", null),
+            boy = tercihler.getInt("boy", 0).takeIf { it > 0 }
         )
     )
     val durum: StateFlow<UygulamaDurumu> = _durum.asStateFlow()
@@ -268,10 +278,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             yuklemeBasla("Vücut tipin hesaplanıyor…")
             try {
-                val cevap = ApiClient.api.olcu(OlcuIstegi(gogus, bel, kalca))
+                val d = _durum.value
+                val cevap = ApiClient.api.olcu(OlcuIstegi(gogus, bel, kalca, d.cinsiyet, d.boy?.toDouble()))
                 guncelle { it.copy(olcuSonuc = cevap, vucutTipi = cevap.tip, baglanti = true) }
                 raporuGetir()
-                gecmiseKaydet("Ölçü", "Göğüs ${gogus.toInt()} · Bel ${bel.toInt()} · Kalça ${kalca.toInt()} cm → ${cevap.tip}")
+                val boyMetni = d.boy?.let { " · Boy $it" } ?: ""
+                gecmiseKaydet("Ölçü", "Göğüs ${gogus.toInt()} · Bel ${bel.toInt()} · Kalça ${kalca.toInt()}$boyMetni cm → ${cevap.gorunenAd ?: cevap.tip}")
                 guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.OLCU) }
             } catch (e: Exception) {
                 basarisiz(e)
@@ -332,7 +344,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (d.vucutTipi == null && d.mevsim == null) return
         try {
             val rapor = ApiClient.api.rapor(
-                RaporIstegi(d.vucutTipi, d.mevsim, d.premium, d.etekIstemiyor, d.kacinilanRenkler.sorted())
+                RaporIstegi(d.vucutTipi, d.mevsim, d.premium, d.etekIstemiyor, d.kacinilanRenkler.sorted(),
+                    d.cinsiyet, d.boy?.toDouble())
             )
             guncelle { it.copy(rapor = rapor) }
         } catch (e: Exception) {
@@ -366,6 +379,60 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         tercihler.edit().putStringSet("kacinilan_renkler", HashSet(yeni)).apply()
         guncelle { it.copy(kacinilanRenkler = yeni) }
         viewModelScope.launch { raporuGetir() }
+    }
+
+    // ---------------- Profil: cinsiyet ve boy ----------------
+    fun profilAyarla(cinsiyet: String?, boy: Int?) {
+        tercihler.edit().putString("cinsiyet", cinsiyet).putInt("boy", boy ?: 0).apply()
+        val modulYenile = cinsiyet != _durum.value.cinsiyet
+        guncelle { it.copy(cinsiyet = cinsiyet, boy = boy, moduller = if (modulYenile) null else it.moduller) }
+        viewModelScope.launch { raporuGetir() }
+    }
+
+    // ---------------- Keşfet ----------------
+    // Trendler (sunucuda fotoğraflar görüntü işlemeyle analiz edilmiş olarak gelir), haber başlıkları ve
+    // rehber modülleri birlikte yüklenir. Haberler internete bağlı olduğu için alınamasa da ekran açılır.
+    fun kesfetYukle(zorla: Boolean = false) {
+        val d = _durum.value
+        if (d.kesfet != null && d.moduller != null && !zorla) return
+        viewModelScope.launch {
+            yuklemeBasla("Trendler yükleniyor…")
+            try {
+                val kesfet = ApiClient.api.kesfet()
+                val moduller = ApiClient.api.rehberModulleri(_durum.value.cinsiyet)
+                guncelle { it.copy(kesfet = kesfet, moduller = moduller, baglanti = true, yukleniyor = false) }
+            } catch (e: Exception) {
+                basarisiz(e)
+                return@launch
+            }
+            val haberler = try {
+                ApiClient.api.haberler()
+            } catch (e: Exception) {
+                HaberCevabi(emptyList(), "Haber başlıkları alınamadı.")
+            }
+            guncelle { it.copy(haberler = haberler) }
+        }
+    }
+
+    // "Bu görünümü kendi mevsimine uyarla": ikinci basışta kapanır
+    fun trendUyarla(kimlik: String) {
+        val d = _durum.value
+        if (d.uyarlamalar.containsKey(kimlik)) {
+            guncelle { it.copy(uyarlamalar = it.uyarlamalar - kimlik) }
+            return
+        }
+        val mevsim = d.mevsim ?: run {
+            guncelle { it.copy(hata = "Önce renk analizi yap; trendi senin renk mevsimine göre uyarlayayım.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val u = ApiClient.api.uyarla(kimlik, mevsim)
+                guncelle { it.copy(uyarlamalar = it.uyarlamalar + (kimlik to u)) }
+            } catch (e: Exception) {
+                guncelle { it.copy(hata = hataMesaji(e)) }
+            }
+        }
     }
 
     // ---------------- Premium (demo ödeme) ----------------

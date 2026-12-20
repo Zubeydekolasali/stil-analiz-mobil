@@ -139,7 +139,7 @@ fun VucutRehberKarti(v: VucutBilgisi, acikBaslar: Boolean) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("VÜCUT TİPİ", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-                Text(v.ad, style = MaterialTheme.typography.headlineSmall, color = Kahve)
+                Text(v.gorunenAd ?: v.ad, style = MaterialTheme.typography.headlineSmall, color = Kahve)
             }
             Text(if (acik) "−" else "+", style = MaterialTheme.typography.headlineSmall, color = Vizon)
         }
@@ -221,7 +221,7 @@ fun KombinKarti(kombin: Kombin) {
 private val kombinFotoOnbellegi = mutableMapOf<String, Bitmap>()
 
 @Composable
-private fun kombinFotosu(yol: String?): Bitmap? {
+fun kombinFotosu(yol: String?): Bitmap? {
     val sonuc by produceState(initialValue = yol?.let { kombinFotoOnbellegi[it] }, yol) {
         if (yol == null || value != null) return@produceState
         value = try {

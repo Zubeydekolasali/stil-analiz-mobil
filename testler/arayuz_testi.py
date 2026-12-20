@@ -141,6 +141,40 @@ def main():
     kontrol("Geri dön ile uygulamaya dönüldü", bul("PROFİLİ ELLE DÜZELT") is not None)
     ekran("8_geri")
 
+    # Ölçü formu: cinsiyet ve boy seçimi (profil kartı)
+    dokun("Vücut", bekle=2)
+    dokun("Ölçülerimle", bekle=2)
+    dokun("Erkek", bekle=2)
+    ekran("9_profil_karti")
+    kontrol("Profil kartında cinsiyet seçimi var", bul("PROFİLİN") is not None and bul("Belirtme") is not None)
+    for etiket, deger in (("Göğüs", "110"), ("Bel", "85"), ("Kalça", "98")):
+        dokun(etiket, bekle=1.2)
+        adb("shell", "input", "text", deger)
+        time.sleep(0.8)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # klavyeyi kapat, sonraki alan görünsün
+        time.sleep(1.2)
+    kaydir(1)
+    dokun("Vücut Tipimi Hesapla", bekle=6)
+    ekran("10_erkek_olcu_sonucu")
+    kontrol("Erkek ölçüsünde erkek vücut tipi adı", bekle_bul("Üçgen (V)", tam=False, sure=20) is not None)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+
+    # Keşfet: trendler, görüntü işleme analizi ve mevsimime uyarla
+    dokun("Keşfet", bekle=6)
+    ekran("11_kesfet")
+    kontrol("Keşfet trendleri yüklendi", bekle_bul("Trendler ve rehber", sure=30) is not None)
+    kaydir(2)
+    kontrol("Trend kartında görüntü işleme analizi var", bekle_bul("GÖRÜNTÜ İŞLEME ANALİZİ", sure=10) is not None)
+    if dokun("Mevsimime uyarla", bekle=4, zorunlu=False):
+        ekran("12_uyarla")
+        kontrol("Mevsimime uyarla sonucu geldi", bekle_bul("uyum %", tam=False, sure=10) is not None)
+    else:
+        kontrol("Mevsimime uyarla düğmesi bulundu", False)
+    # Profili eski haline getir (sonraki testler ve demo için)
+    dokun("Vücut", bekle=2, zorunlu=False)
+    dokun("Belirtme", bekle=1, zorunlu=False)
+
 
 if __name__ == "__main__":
     try:

@@ -13,6 +13,7 @@ import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
 import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
@@ -90,6 +91,7 @@ data class RenkOrnegi(val ad: String, val hex: String, val rol: String?)
 
 data class VucutBilgisi(
     val ad: String,
+    @SerializedName("gorunen_ad") val gorunenAd: String? = null,   // erkeklerde: "Ters Üçgen (V)", "Oval"...
     val simge: String?,
     val tanim: String?,
     val hedef: String?,
@@ -125,7 +127,14 @@ data class StilRaporu(
     val renk: MevsimBilgisi?,
     val kombinler: List<Kombin>?,
     @SerializedName("kilitli_kombin_sayisi") val kilitliKombinSayisi: Int,
-    @SerializedName("tercih_notu") val tercihNotu: String? = null
+    @SerializedName("tercih_notu") val tercihNotu: String? = null,
+    val boy: BoyBilgisi? = null
+)
+
+data class BoyBilgisi(
+    val boy: Double,
+    @SerializedName("boy_grubu") val boyGrubu: String,
+    @SerializedName("boy_onerileri") val boyOnerileri: List<String>
 )
 
 data class RaporIstegi(
@@ -134,16 +143,75 @@ data class RaporIstegi(
     val premium: Boolean,
     // Kullanıcı tercihleri: etekli kombin istemiyor, istemediği renkler
     @SerializedName("etek_istemiyor") val etekIstemiyor: Boolean = false,
-    @SerializedName("kacinilan_renkler") val kacinilanRenkler: List<String> = emptyList()
+    @SerializedName("kacinilan_renkler") val kacinilanRenkler: List<String> = emptyList(),
+    // Profil: "kadin", "erkek" ya da null; boy santimetre
+    val cinsiyet: String? = null,
+    val boy: Double? = null
 )
 
-data class OlcuIstegi(val gogus: Double, val bel: Double, val kalca: Double)
+data class OlcuIstegi(
+    val gogus: Double,
+    val bel: Double,
+    val kalca: Double,
+    val cinsiyet: String? = null,
+    val boy: Double? = null
+)
 
 data class OlcuCevabi(
     val tip: String,
     @SerializedName("bel_kalca") val belKalca: Double,
-    @SerializedName("gogus_kalca_farki") val gogusKalcaFarki: Double
+    @SerializedName("gogus_kalca_farki") val gogusKalcaFarki: Double,
+    @SerializedName("gorunen_ad") val gorunenAd: String? = null,
+    @SerializedName("boy_grubu") val boyGrubu: String? = null,
+    @SerializedName("boy_onerileri") val boyOnerileri: List<String>? = null,
+    val uyari: String? = null
 )
+
+// ================= Keşfet: trendler, uyarlama, haberler, rehber modülleri =================
+data class TrendRengi(val hex: String, val ad: String, val oran: Double)
+
+data class TrendAnalizi(
+    val renkler: List<TrendRengi>?,
+    val kontrast: String?,
+    val kesim: String?,
+    @SerializedName("kumas_dokusu") val kumasDokusu: String?
+)
+
+data class Trend(
+    val kimlik: String,
+    val baslik: String,
+    val sezon: String,
+    val cinsiyet: String,
+    val ozet: String,
+    @SerializedName("nasil_giyilir") val nasilGiyilir: List<String>?,
+    val kumas: String?,
+    val kaynak: String?,
+    @SerializedName("foto_url") val fotoUrl: String?,
+    val analiz: TrendAnalizi?
+)
+
+data class TrendSezonu(val kimlik: String, val baslik: String, val tarih: String, val ozet: String, val trendler: List<String>)
+
+data class KesfetCevabi(val guncelleme: String, val arsiv: List<TrendSezonu>, val trendler: List<Trend>)
+
+data class RenkEslesmesi(
+    @SerializedName("trend_renk") val trendRenk: TrendRengi,
+    @SerializedName("senin_rengin") val seninRengin: RenkOrnegi,
+    @SerializedName("delta_e") val deltaE: Double,
+    @SerializedName("zaten_uyumlu") val zatenUyumlu: Boolean
+)
+
+data class UyarlamaCevabi(val trend: String, val mevsim: String, val uyum: Int, val yorum: String, val eslesmeler: List<RenkEslesmesi>)
+
+data class Haber(val kaynak: String, val baslik: String, val link: String, val tarih: String?)
+
+data class HaberCevabi(val haberler: List<Haber>, val hata: String?)
+
+data class RehberBolumu(val baslik: String, val maddeler: List<String>)
+
+data class RehberModulu(val kimlik: String, val baslik: String, val cinsiyet: String, val ozet: String, val bolumler: List<RehberBolumu>)
+
+data class ModulCevabi(val moduller: List<RehberModulu>, @SerializedName("not") val bilgiNotu: String?)
 
 data class RehberCevabi(
     @SerializedName("vucut_tipleri") val vucutTipleri: List<VucutBilgisi>?,
@@ -175,6 +243,18 @@ interface ApiService {
 
     @GET("rehber")
     suspend fun rehber(): RehberCevabi
+
+    @GET("kesfet")
+    suspend fun kesfet(): KesfetCevabi
+
+    @GET("kesfet/uyarla/{kimlik}")
+    suspend fun uyarla(@Path("kimlik") kimlik: String, @Query("mevsim") mevsim: String): UyarlamaCevabi
+
+    @GET("kesfet/haberler")
+    suspend fun haberler(): HaberCevabi
+
+    @GET("kesfet/rehber")
+    suspend fun rehberModulleri(@Query("cinsiyet") cinsiyet: String?): ModulCevabi
 
     // Kombin fotoğrafı gibi dosyaları indirir
     @GET

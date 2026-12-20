@@ -32,7 +32,8 @@ fun SonucEkrani(
     onKapat: () -> Unit,
     onPremium: () -> Unit,
     onVucut: () -> Unit,
-    onRenk: () -> Unit
+    onRenk: () -> Unit,
+    onKesfet: () -> Unit = {}
 ) {
     Box(
         Modifier
@@ -78,6 +79,18 @@ fun SonucEkrani(
                 )
             }
 
+            durum.rapor?.boy?.let { BoyOnerileriKarti(it.boyGrubu, it.boy.toInt(), it.boyOnerileri) }
+
+            StilKarti(zemin = KaramelAcik) {
+                Text("BU SEZONUN TRENDLERİ", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 2.sp)
+                Text(
+                    "Defile trendlerini gör ve 'Mevsimime uyarla' ile renklerini kendi paletine çevir.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KoyuMetin
+                )
+                IkincilButon("Keşfet'e git", onClick = onKesfet, modifier = Modifier.fillMaxWidth())
+            }
+
             Spacer(Modifier.height(8.dp))
             AnaButon("Ana sayfaya dön", onClick = onKapat)
             Spacer(Modifier.height(12.dp))
@@ -104,7 +117,7 @@ private fun VucutFotoSonucu(durum: UygulamaDurumu) {
     val sonuc = durum.analizSonuc ?: return
     val vucut = sonuc.vucut
     if (vucut != null && vucut.basarili) {
-        BuyukSonucKarti("VÜCUT TİPİN", vucut.tip ?: "-", vucut.aciklama)
+        BuyukSonucKarti("VÜCUT TİPİN", durum.rapor?.vucut?.gorunenAd ?: vucut.tip ?: "-", vucut.aciklama)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Etiket("Omuz / kalça: ${vucut.omuzKalca}")
             Etiket("Bel / kalça: ${vucut.belKalca}")
@@ -123,11 +136,12 @@ private fun VucutFotoSonucu(durum: UygulamaDurumu) {
 @Composable
 private fun OlcuSonucu(durum: UygulamaDurumu) {
     val o = durum.olcuSonuc ?: return
-    BuyukSonucKarti("VÜCUT TİPİN", o.tip, durum.rapor?.vucut?.tanim)
+    BuyukSonucKarti("VÜCUT TİPİN", o.gorunenAd ?: o.tip, durum.rapor?.vucut?.tanim)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Etiket("Bel / kalça: ${o.belKalca}")
         Etiket("Göğüs − kalça: ${o.gogusKalcaFarki} cm")
     }
+    o.uyari?.let { Etiket(it, zemin = Color(0xFFF6E1DA), yazi = Color(0xFF7A2E1A)) }
 }
 
 // ---------------- Renk analizi ----------------
@@ -241,5 +255,28 @@ private fun RenkSonucu(durum: UygulamaDurumu, onPremium: () -> Unit) {
     durum.renkGorsel?.let {
         Text("Analiz adımları", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
         FotoOnizleme(it, 440.dp)
+    }
+}
+
+
+// ---------------- Boya göre öneriler ----------------
+@Composable
+private fun BoyOnerileriKarti(grup: String, boy: Int, oneriler: List<String>) {
+    StilKarti {
+        Text("BOYUNA GÖRE", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+        Text("$boy cm · $grup boy", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+        oneriler.forEach { o ->
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier
+                        .padding(top = 7.dp)
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Karamel)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(o, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
+            }
+        }
     }
 }

@@ -18,7 +18,7 @@ enum class Sekme(val baslik: String, val simge: String) {
     ANA("Ana Sayfa", "⌂"),
     VUCUT("Vücut", "◎"),
     RENK("Renk", "◐"),
-    REHBER("Rehber", "❖"),
+    KESFET("Keşfet", "◇"),
     GECMIS("Geçmiş", "☰")
 }
 
@@ -69,6 +69,10 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                 onRenk = {
                     vm.sonucuKapat()
                     sekme = Sekme.RENK
+                },
+                onKesfet = {
+                    vm.sonucuKapat()
+                    sekme = Sekme.KESFET
                 }
             )
 
@@ -126,7 +130,15 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                             onSonuc = { vm.sonucuAc(it) }
                         )
                         Sekme.RENK -> RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
-                        Sekme.REHBER -> RehberEkrani(vm = vm, durum = durum)
+                        Sekme.KESFET -> KesfetEkrani(
+                            vm = vm,
+                            durum = durum,
+                            onAnalizYap = {
+                                vucutModu = 0
+                                sekme = Sekme.VUCUT
+                            },
+                            onRenkAnalizi = { sekme = Sekme.RENK }
+                        )
                         Sekme.GECMIS -> GecmisEkrani(vm = vm, durum = durum)
                     }
                 }

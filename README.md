@@ -26,7 +26,8 @@ app/src/main/java/com/example/stilanaliz/
 ├── MainViewModel.kt         Durum yönetimi (StateFlow) ve sunucu çağrıları
 ├── ApiService.kt            Retrofit arayüzü ve veri sınıfları
 ├── Tanitim.kt               Tanıtım ekranı
-├── Ekranlar.kt              Ana sayfa, vücut, renk ve rehber ekranları
+├── Ekranlar.kt              Ana sayfa, vücut (profil kartı), renk ve rehber ekranları
+├── Kesfet.kt                Keşfet: trendler, mevsimime uyarla, haberler, rehber modülleri
 ├── Sonuc.kt, Rapor.kt       Analiz sonucu ve stil raporu
 ├── Gecmis.kt                Geçmiş, tercihler ve profili elle düzeltme
 ├── Veritabani.kt            Room veri tabanı (Entity, DAO)
@@ -41,9 +42,11 @@ testler/                     Emülatörde arayüz ve kamera testleri
 ## Özellikler
 
 - Vücut analizi: fotoğrafla ya da ölçülerle (göğüs, bel, kalça)
+- Profil: cinsiyet (kadın / erkek / belirtme) ve boy; erkeklerde vücut tipi adları ve kombinler, boya göre oran önerileri
 - Renk analizi: yakın yüz fotoğrafından renk mevsimi, palet ve kaçınılacak renkler
 - Kamera ve galeri; ön (selfie) ve arka kamera seçimi
-- Gerçek fotoğraflı kombin önerileri ve kişisel stil raporu
+- Gerçek fotoğraflı kombin önerileri (kadın ve erkek) ve kişisel stil raporu
+- Keşfet: sezon sezon defile trendleri, her trend fotoğrafının görüntü işleme analizi (baskın renkler, kontrast, kesim, kumaş), "Mevsimime uyarla", güncel moda haber başlıkları ve seçilebilir rehber modülleri
 - Tercihler: etekli kombin istememe, istenmeyen renkler
 - Geçmiş: analizler Room veri tabanında saklanır, profil elle düzeltilebilir
 - QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG olarak kaydedilir

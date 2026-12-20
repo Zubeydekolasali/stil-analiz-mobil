@@ -219,6 +219,53 @@ private fun OlcuAlani(
     )
 }
 
+// Profil kartı: cinsiyet ve boy (isteğe bağlı). Erkeklerde vücut tipi eşikleri, adları ve kombinler
+// değişir; boyla kısa / orta / uzun boya göre oran önerileri gelir. Seçimler telefonda saklanır.
+@Composable
+fun ProfilKarti(durum: UygulamaDurumu, onDegis: (String?, Int?) -> Unit) {
+    val secenekler = listOf("kadin" to "Kadın", "erkek" to "Erkek", null to "Belirtme")
+    var boy by remember(durum.boy) { mutableStateOf((durum.boy ?: 165).toFloat()) }
+    StilKarti {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("PROFİLİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp,
+                modifier = Modifier.weight(1f))
+            Text("İsteğe bağlı", style = MaterialTheme.typography.labelSmall, color = YumusakMetin)
+        }
+        Text("Cinsiyet", style = MaterialTheme.typography.titleSmall, color = KoyuMetin)
+        IkiliSecim(
+            secenekler.map { it.second },
+            secenekler.indexOfFirst { it.first == durum.cinsiyet }.coerceAtLeast(0)
+        ) { i -> onDegis(secenekler[i].first, durum.boy) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Boy", style = MaterialTheme.typography.titleSmall, color = KoyuMetin, modifier = Modifier.weight(1f))
+            Text(
+                if (durum.boy != null) "${boy.toInt()} cm" else "Seçilmedi",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (durum.boy != null) Kahve else Vizon
+            )
+            if (durum.boy != null) {
+                TextButton(onClick = { onDegis(durum.cinsiyet, null) }) { Text("Temizle", color = YumusakMetin) }
+            }
+        }
+        Slider(
+            value = boy,
+            onValueChange = { boy = it },
+            onValueChangeFinished = { onDegis(durum.cinsiyet, boy.toInt()) },
+            valueRange = 140f..210f,
+            colors = SliderDefaults.colors(
+                thumbColor = Kahve,
+                activeTrackColor = if (durum.boy != null) Karamel else Vizon.copy(alpha = 0.5f),
+                inactiveTrackColor = Color(0xFFE6DDD2)
+            )
+        )
+        Text(
+            "Cinsiyet vücut tipi sınırlarını ve kombinleri, boy ise oran önerilerini değiştirir.",
+            style = MaterialTheme.typography.bodySmall,
+            color = YumusakMetin
+        )
+    }
+}
+
 @Composable
 fun VucutEkrani(
     vm: MainViewModel,
@@ -241,6 +288,7 @@ fun VucutEkrani(
     ) {
         BolumBasligi("Vücut analizi", "Vücut tipini keşfet")
         IkiliSecim(listOf("Fotoğrafla", "Ölçülerimle"), mod, onMod)
+        ProfilKarti(durum) { cinsiyet, boy -> vm.profilAyarla(cinsiyet, boy) }
 
         if (mod == 0) {
             Text(

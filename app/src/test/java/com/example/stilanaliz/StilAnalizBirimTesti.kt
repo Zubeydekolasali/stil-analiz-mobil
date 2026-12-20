@@ -40,4 +40,20 @@ class StilAnalizBirimTesti {
         assertTrue(json.contains("\"etek_istemiyor\":true"))
         assertTrue(json.contains("\"kacinilan_renkler\":[\"Siyah\"]"))
     }
+
+    @Test fun olcuIstegindeCinsiyetVeBoyGider() {
+        val json = com.google.gson.Gson().toJson(OlcuIstegi(110.0, 85.0, 98.0, "erkek", 182.0))
+        assertTrue(json.contains("\"cinsiyet\":\"erkek\"") && json.contains("\"boy\":182.0"))
+    }
+
+    @Test fun kesfetCevabiOkunur() {
+        val json = """{"guncelleme":"21.12.2026","arsiv":[{"kimlik":"s","baslik":"S","tarih":"t","ozet":"o","trendler":["a"]}],
+            "trendler":[{"kimlik":"a","baslik":"Likit saten","sezon":"İY 2027","cinsiyet":"kadin","ozet":"x",
+            "nasil_giyilir":["y"],"kumas":"Saten","kaynak":"k","foto_url":"kesfet-foto/a.jpg",
+            "analiz":{"renkler":[{"hex":"#AABBCC","ad":"bej","oran":0.6}],"kontrast":"Yüksek","kesim":"Düz hat","kumas_dokusu":"Parlak"}}]}"""
+        val c = com.google.gson.Gson().fromJson(json, KesfetCevabi::class.java)
+        assertEquals("kesfet-foto/a.jpg", c.trendler[0].fotoUrl)
+        assertEquals("Parlak", c.trendler[0].analiz?.kumasDokusu)
+        assertEquals(listOf("a"), c.arsiv[0].trendler)
+    }
 }
