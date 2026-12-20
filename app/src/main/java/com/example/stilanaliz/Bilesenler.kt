@@ -2,6 +2,7 @@ package com.example.stilanaliz
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -196,7 +197,12 @@ fun FotoSecici(onFoto: (Uri) -> Unit) {
                 val dosya = File(context.cacheDir, "kamera_${System.currentTimeMillis()}.jpg")
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", dosya)
                 kameraUri = uri
-                kamera.launch(uri)
+                try {
+                    kamera.launch(uri)
+                } catch (e: Exception) {
+                    // Kamera uygulaması yoksa ya da açılamazsa uygulama çökmesin
+                    Toast.makeText(context, "Kamera açılamadı. Galeriden seçebilirsin.", Toast.LENGTH_LONG).show()
+                }
             },
             modifier = Modifier.weight(1f)
         )

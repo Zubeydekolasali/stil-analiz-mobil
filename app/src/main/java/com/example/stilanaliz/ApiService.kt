@@ -124,10 +124,18 @@ data class StilRaporu(
     val vucut: VucutBilgisi?,
     val renk: MevsimBilgisi?,
     val kombinler: List<Kombin>?,
-    @SerializedName("kilitli_kombin_sayisi") val kilitliKombinSayisi: Int
+    @SerializedName("kilitli_kombin_sayisi") val kilitliKombinSayisi: Int,
+    @SerializedName("tercih_notu") val tercihNotu: String? = null
 )
 
-data class RaporIstegi(val tip: String?, val mevsim: String?, val premium: Boolean)
+data class RaporIstegi(
+    val tip: String?,
+    val mevsim: String?,
+    val premium: Boolean,
+    // Kullanıcı tercihleri: etekli kombin istemiyor, istemediği renkler
+    @SerializedName("etek_istemiyor") val etekIstemiyor: Boolean = false,
+    @SerializedName("kacinilan_renkler") val kacinilanRenkler: List<String> = emptyList()
+)
 
 data class OlcuIstegi(val gogus: Double, val bel: Double, val kalca: Double)
 

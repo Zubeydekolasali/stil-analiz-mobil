@@ -29,6 +29,9 @@ enum class SonucTuru { VUCUT_FOTO, OLCU, RENK }
 // Uygulamanın tüm ekranlarının paylaştığı durum
 data class UygulamaDurumu(
     val premium: Boolean = false,
+    // Kullanıcı tercihleri (SharedPreferences'ta saklanır)
+    val etekIstemiyor: Boolean = false,
+    val kacinilanRenkler: Set<String> = emptySet(),
     // Kullanıcının stil profili
     val vucutTipi: String? = null,
     val mevsim: String? = null,
@@ -61,7 +64,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val tercihler = app.getSharedPreferences("stil_analiz", Context.MODE_PRIVATE)
 
     private val _durum = MutableStateFlow(
-        UygulamaDurumu(premium = tercihler.getBoolean("premium", false))
+        UygulamaDurumu(
+            premium = tercihler.getBoolean("premium", false),
+            etekIstemiyor = tercihler.getBoolean("etek_istemiyor", false),
+            kacinilanRenkler = tercihler.getStringSet("kacinilan_renkler", emptySet()).orEmpty().toSet()
+        )
     )
     val durum: StateFlow<UygulamaDurumu> = _durum.asStateFlow()
 
@@ -324,7 +331,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val d = _durum.value
         if (d.vucutTipi == null && d.mevsim == null) return
         try {
-            val rapor = ApiClient.api.rapor(RaporIstegi(d.vucutTipi, d.mevsim, d.premium))
+            val rapor = ApiClient.api.rapor(
+                RaporIstegi(d.vucutTipi, d.mevsim, d.premium, d.etekIstemiyor, d.kacinilanRenkler.sorted())
+            )
             guncelle { it.copy(rapor = rapor) }
         } catch (e: Exception) {
             guncelle { it.copy(hata = hataMesaji(e)) }
@@ -342,6 +351,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 basarisiz(e)
             }
         }
+    }
+
+    // ---------------- Kullanıcı tercihleri ----------------
+    fun etekTercihiniDegistir(istemiyor: Boolean) {
+        tercihler.edit().putBoolean("etek_istemiyor", istemiyor).apply()
+        guncelle { it.copy(etekIstemiyor = istemiyor) }
+        viewModelScope.launch { raporuGetir() }
+    }
+
+    fun renkTercihiniDegistir(renk: String) {
+        val yeni = _durum.value.kacinilanRenkler.let { if (renk in it) it - renk else it + renk }
+        // Not: getStringSet'in döndürdüğü küme değiştirilmemeli; her seferinde yeni küme kaydedilir
+        tercihler.edit().putStringSet("kacinilan_renkler", HashSet(yeni)).apply()
+        guncelle { it.copy(kacinilanRenkler = yeni) }
+        viewModelScope.launch { raporuGetir() }
     }
 
     // ---------------- Premium (demo ödeme) ----------------

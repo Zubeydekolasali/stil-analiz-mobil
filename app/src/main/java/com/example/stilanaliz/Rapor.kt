@@ -43,6 +43,9 @@ fun StilRaporuBolumu(
         if (kombinler.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             BolumBasligi("Kombinler", "Senin için seçtiklerimiz")
+            rapor.tercihNotu?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+            }
             kombinler.forEach { KombinKarti(it) }
         }
         if (!premium && rapor.kilitliKombinSayisi > 0) {

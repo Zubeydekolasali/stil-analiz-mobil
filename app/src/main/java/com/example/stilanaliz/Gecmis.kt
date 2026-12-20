@@ -65,6 +65,13 @@ fun GecmisEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
             }
         }
 
+        // --- Kullanıcı tercihleri: kombin önerilerini kişiselleştirir ---
+        TercihlerKarti(
+            durum = durum,
+            onEtek = { vm.etekTercihiniDegistir(it) },
+            onRenk = { vm.renkTercihiniDegistir(it) }
+        )
+
         // --- Elle düzeltme: analiz yanlışsa kullanıcı kendisi seçer ---
         ElleDuzeltmeKarti(durum) { tip, mevsim -> vm.profiliElleDuzelt(tip, mevsim) }
 
@@ -140,6 +147,47 @@ private fun SecimSatiri(etiket: String, secenekler: List<String>, secili: String
                         onSec(s)
                         acik = false
                     })
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TercihlerKarti(durum: UygulamaDurumu, onEtek: (Boolean) -> Unit, onRenk: (String) -> Unit) {
+    StilKarti {
+        Text("TERCİHLERİM", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+        Text(
+            "Kombin önerileri bu seçimlere göre hazırlanır. Seçimlerin telefonda saklanır.",
+            style = MaterialTheme.typography.bodySmall,
+            color = YumusakMetin
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Etekli kombin önerme", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin, modifier = Modifier.weight(1f))
+            Switch(
+                checked = durum.etekIstemiyor,
+                onCheckedChange = onEtek,
+                colors = SwitchDefaults.colors(checkedTrackColor = Kahve)
+            )
+        }
+        val palet = durum.rapor?.renk?.palet.orEmpty()
+        if (palet.isEmpty()) {
+            Text(
+                "Renk analizi yapınca paletindeki istemediğin renkleri buradan çıkarabilirsin.",
+                style = MaterialTheme.typography.bodySmall,
+                color = YumusakMetin
+            )
+        } else {
+            Text("Kombinlerde istemediğim renkler", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                palet.forEach { r ->
+                    FilterChip(
+                        selected = r.ad in durum.kacinilanRenkler,
+                        onClick = { onRenk(r.ad) },
+                        label = { Text(r.ad) },
+                        leadingIcon = { RenkNoktasi(r.hex, 14.dp) }
+                    )
                 }
             }
         }

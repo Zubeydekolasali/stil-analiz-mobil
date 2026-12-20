@@ -5,6 +5,11 @@
     <!-- Sunucuya bağlanmak için internet izni -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- ZXing kütüphanesi kamera iznini kendiliğinden ekler. Biz QR'ı yalnızca OLUŞTURUYORUZ,
+         kamerayla okumuyoruz. İzin listede olup verilmemişse fotoğraf çekmek için kamera
+         uygulamasını açmak SecurityException ile çöker; bu yüzden izni kaldırıyoruz. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

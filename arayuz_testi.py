@@ -66,9 +66,11 @@ def dokun(metin, tam=True, bekle=1.5, zorunlu=True):
     return True
 
 
-def kaydir():
-    adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
-    time.sleep(1)
+def kaydir(kez=3):
+    """Sayfayı aşağı kaydırır (Tercihlerim kartı eklendiği için kayıtlar daha aşağıda)."""
+    for _ in range(kez):
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+        time.sleep(1)
 
 
 def kontrol(ad, kosul):
@@ -114,8 +116,9 @@ def main():
 
     # QR stil kartı (profil yeniden açılışta boş olduğu için önce kaydı profile yükle)
     dokun("Profile yükle", bekle=3)
-    adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
-    time.sleep(1)
+    for _ in range(4):   # sayfanın başına dön (QR kartı en üstte)
+        adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+        time.sleep(0.8)
     dokun("QR stil kartı oluştur", bekle=4)
     ekran("7_qr_karti")
     kontrol("QR ekranı açıldı", bul("QR STİL KARTI") is not None)

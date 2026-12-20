@@ -33,4 +33,11 @@ class StilAnalizBirimTesti {
         assertTrue(metin.contains("Vücut tipi: -"))
         assertTrue(!metin.contains("Renklerim"))
     }
+
+    // ---- Kullanıcı tercihleri sunucuya doğru adlarla gider (Python tarafındaki alan adları) ----
+    @Test fun tercihlerJsonAlanAdlariDogru() {
+        val json = com.google.gson.Gson().toJson(RaporIstegi("Kum Saati", "Kış", false, true, listOf("Siyah")))
+        assertTrue(json.contains("\"etek_istemiyor\":true"))
+        assertTrue(json.contains("\"kacinilan_renkler\":[\"Siyah\"]"))
+    }
 }
