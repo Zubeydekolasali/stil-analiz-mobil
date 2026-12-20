@@ -1,32 +1,62 @@
-# 📱 Stil Analiz – Mobil Uygulama
+# Stil Analiz – Mobil Uygulama
 
-Kullanıcının fotoğrafından ya da ölçülerinden **vücut tipini**, yüz fotoğrafından **renk mevsimini** bulan ve uygun kesimde, renkte kıyafet öneren Android uygulaması.
-Bu depo **Mobil Programlama** dersi projesidir.
+Kullanıcının fotoğrafından ya da ölçülerinden vücut tipini, yüz fotoğrafından renk mevsimini bulan ve uygun kesim, renk ve kombin öneren Android uygulaması. Mobil Programlama dersi için hazırlanmıştır.
 
-🔬 Görüntü işleme sunucusu deposu: https://github.com/Zubeydekolasali/stil-analiz-goruntu-isleme
+Görüntü işleme sunucusu (Görüntü İşleme dersi) ayrı bir depodadır: [stil-analiz-goruntu-isleme](https://github.com/Zubeydekolasali/stil-analiz-goruntu-isleme).
 
-## 🛠️ Teknolojiler
-Kotlin, Jetpack Compose, Material 3, Retrofit + Gson + OkHttp, MVVM (ViewModel + StateFlow), Room, ZXing, SharedPreferences
+## Teknolojiler
 
-## 🚀 Aşamalar
-- [x] **Aşama 1:** Kamera ve galeri, Retrofit ile sunucu bağlantısı, işlenmiş fotoğrafın gösterimi
-- [x] **Aşama 2:** Analiz modları ve vücut/cilt sonuç kartları
-- [x] **Aşama 3:** Premium tasarım, renk analizi bölümü, kombin önerileri, rehber ve premium üyelik
+Kotlin, Jetpack Compose, Material 3, MVVM (ViewModel + StateFlow), Retrofit + Gson + OkHttp, Room, ZXing, SharedPreferences
 
-## ✨ Özellikler
-- Tanıtım ekranı ve marka renk paleti (#b1bdc0, #b29f91, #cb8a58, #562b1a, #627281)
-- Vücut analizi: **Fotoğrafla** veya **Ölçülerimle** (göğüs, bel, kalça; anlık hata kontrolü)
-- Yakın çekim yüzden renk mevsimi analizi, renk paleti ve kaçınılacak renkler
-- Tam analizde isteğe bağlı ikinci, yakın yüz fotoğrafı (vücut uzaktan, ten yakından)
-- Sonuç ekranı, gerçek kombin fotoğrafları ve kişisel stil raporu
-- Kategorili stil rehberi
-- Geçmiş sekmesi: analizler Room veri tabanında saklanır, profil elle düzeltilebilir (Hafta 10)
-- QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG kaydedilir; klasik XML ekran + Intent (Hafta 6, 12)
-- Testler: 12 birim testi (ölçü doğrulama, QR metni) ve emülatörde uçtan uca arayüz testi (arayuz_testi.py)
-- Premium (demo): tüm kombinler ve sanal renk denemesi
-- Yükleniyor / başarılı / hata durumları, fotoğrafı göndermeden önce sıkıştırma (1024 px, JPEG %85), gizlilik notları
+## İki proje nasıl birleşiyor
 
-## ▶️ Çalıştırma
-1. Görüntü işleme sunucusunu başlatın (`baslat.bat`).
-2. Projeyi Android Studio ile açın ve emülatörde çalıştırın.
-3. Emülatör için şu komutu çalıştırın: `adb reverse tcp:8000 tcp:8000` (`baslat.bat` bunu kendisi yapar).
+1. Uygulama fotoğrafı çeker, 1024 piksele küçültür ve JPEG olarak sıkıştırır.
+2. Retrofit fotoğrafı `multipart/form-data` ile sunucunun `/analyze` adresine gönderir.
+3. Python sunucusu (FastAPI + OpenCV + MediaPipe) fotoğrafı işler ve sonucu JSON olarak döndürür.
+4. Gson JSON'u Kotlin veri sınıflarına çevirir; sonuç ekranda gösterilir ve Room veri tabanına kaydedilir.
+
+Emülatör, bilgisayardaki sunucuya `adb reverse tcp:8000 tcp:8000` komutuyla bağlanır.
+
+## Proje yapısı
+
+```
+app/src/main/java/com/example/stilanaliz/
+├── MainActivity.kt          Uygulamanın giriş noktası
+├── Uygulama.kt              Alt menü ve ekranlar arası geçiş
+├── MainViewModel.kt         Durum yönetimi (StateFlow) ve sunucu çağrıları
+├── ApiService.kt            Retrofit arayüzü ve veri sınıfları
+├── Tanitim.kt               Tanıtım ekranı
+├── Ekranlar.kt              Ana sayfa, vücut, renk ve rehber ekranları
+├── Sonuc.kt, Rapor.kt       Analiz sonucu ve stil raporu
+├── Gecmis.kt                Geçmiş, tercihler ve profili elle düzeltme
+├── Veritabani.kt            Room veri tabanı (Entity, DAO)
+├── QrStilKartiActivity.kt   QR stil kartı (XML ekran, Intent ile açılır)
+├── Bilesenler.kt            Ortak bileşenler (fotoğraf seçici, butonlar)
+├── GoruntuYardimcisi.kt     Fotoğraf okuma, küçültme, sıkıştırma
+├── KiyafetCizimi.kt         Kıyafet çizimleri
+└── ui/theme/                Renkler, yazı tipleri, tema
+testler/                     Emülatörde arayüz ve kamera testleri
+```
+
+## Özellikler
+
+- Vücut analizi: fotoğrafla ya da ölçülerle (göğüs, bel, kalça)
+- Renk analizi: yakın yüz fotoğrafından renk mevsimi, palet ve kaçınılacak renkler
+- Kamera ve galeri; ön (selfie) ve arka kamera seçimi
+- Gerçek fotoğraflı kombin önerileri ve kişisel stil raporu
+- Tercihler: etekli kombin istememe, istenmeyen renkler
+- Geçmiş: analizler Room veri tabanında saklanır, profil elle düzeltilebilir
+- QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG olarak kaydedilir
+- Yükleniyor, başarılı ve hata durumları
+
+## Çalıştırma
+
+1. Görüntü işleme deposundaki `baslat.bat` ile sunucuyu başlatın.
+2. Projeyi Android Studio'da açın ve Pixel 8 emülatöründe çalıştırın.
+3. Emülatör için: `adb reverse tcp:8000 tcp:8000`
+
+## Testler
+
+- Birim testleri: Android Studio'da `app/src/test` klasörü ya da `gradlew testDebugUnitTest`
+- Emülatörde uçtan uca testler: `testler\emulator_test.bat` (arayüz), `testler\kamera_testi.bat` (kamera)
+- Hepsi bir arada (iki proje): `testler\tam_test.bat`

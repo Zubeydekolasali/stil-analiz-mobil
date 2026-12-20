@@ -363,8 +363,6 @@ fun KilitliKart(baslik: String, aciklama: String, onPremium: () -> Unit) {
         color = KaramelAcik
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("✦", color = Karamel, fontSize = 28.sp)
-            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(baslik, style = MaterialTheme.typography.titleMedium, color = Kahve)
                 Text(aciklama, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
@@ -393,8 +391,6 @@ fun GizlilikNotu() {
             .padding(14.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text("🔒", fontSize = 14.sp)
-        Spacer(Modifier.width(10.dp))
         Text(
             "Gizlilik: Fotoğrafın gönderilmeden önce küçültülür, sunucuda yalnızca analiz için " +
                     "bellekte işlenir ve hiçbir yere kaydedilmez. Analiz bitince silinir.",

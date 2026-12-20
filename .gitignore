@@ -1,26 +1,18 @@
+# Android Studio / Gradle
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+.gradle/
+.idea/
+local.properties
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 
-yukle.bat
-yukle_log.txt
-*_log.txt
-arayuz_testi/
-arayuz_testi_sonuc.txt
+# Test ciktilari
+testler/ekran_goruntuleri/
+testler/*.txt
 __pycache__/
-kamera_testi_sonuc.txt
-cokme_kaydi.bat
-tekrar_test.bat
-son_yukle2.bat
+
+# Yerel yardimci dosyalar
+.yerel/

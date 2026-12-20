@@ -189,7 +189,7 @@ fun TanitimEkrani(onBasla: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OzellikKarti("◎", "Vücut Tipi Analizi", "Fotoğrafınla ya da ölçülerinle")
                 OzellikKarti("◐", "Renk Analizi", "Ten, saç ve göz rengine göre mevsimin")
-                OzellikKarti("✦", "Kişisel Kombinler", "Sana yakışan kesimler ve renkler")
+                OzellikKarti("◆", "Kişisel Kombinler", "Sana yakışan kesimler ve renkler")
             }
             Spacer(Modifier.height(28.dp))
             AnaButon("Hadi Başlayalım", onClick = onBasla)

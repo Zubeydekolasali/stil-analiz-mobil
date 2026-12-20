@@ -3,7 +3,7 @@
 Uygulamayı açar, Geçmiş sekmesine gider, profili elle düzeltir (Room'a kayıt düşer),
 QR stil kartını açar ve her adımda ekran görüntüsü alır.
 Çalıştırma (Anaconda Prompt): python arayuz_testi.py
-Çıktı: arayuz_testi/ klasöründe PNG'ler ve arayuz_testi_sonuc.txt
+Çıktı: testler/ekran_goruntuleri/ klasöründe PNG'ler ve testler/arayuz_testi_sonuc.txt
 """
 import os
 import re
@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ADB = str(Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk" / "platform-tools" / "adb.exe")
-KLASOR = Path(__file__).parent / "arayuz_testi"
+KLASOR = Path(__file__).parent / "ekran_goruntuleri"
 KLASOR.mkdir(exist_ok=True)
 SONUC = []
 

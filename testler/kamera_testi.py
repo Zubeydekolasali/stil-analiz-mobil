@@ -1,6 +1,7 @@
 # kamera_testi.py - Kamera düğmesine basıp çökme olursa kaydını alır
 import subprocess, time, sys
-sys.path.insert(0, ".")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
 import arayuz_testi as A
 
 A.adb("logcat", "-c")
@@ -48,5 +49,5 @@ sonuc += [l.strip() for l in odak.splitlines() if "ResumedActivity" in l][:2]
 cokme = subprocess.run([A.ADB, "logcat", "-d", "-b", "crash"], capture_output=True, text=True, errors="ignore").stdout
 hata = subprocess.run([A.ADB, "logcat", "-d", "*:E"], capture_output=True, text=True, errors="ignore").stdout
 satirlar = [l for l in (cokme + hata).splitlines() if "stilanaliz" in l or "AndroidRuntime" in l or "Exception" in l or "at " in l.strip()[:3]]
-open("kamera_testi_sonuc.txt", "w", encoding="utf-8").write("\n".join(sonuc + ["---- HATALAR ----"] + satirlar[:80]))
+open(Path(__file__).parent / "kamera_testi_sonuc.txt", "w", encoding="utf-8").write("\n".join(sonuc + ["---- HATALAR ----"] + satirlar[:80]))
 print("\n".join(sonuc))

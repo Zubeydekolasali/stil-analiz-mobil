@@ -1,8 +1,8 @@
 @echo off
-cd /d "%USERPROFILE%\stil-analiz-mobil"
+cd /d "%~dp0.."
 set SDK=%LOCALAPPDATA%\Android\Sdk
 set ADB="%SDK%\platform-tools\adb.exe"
-set LOG=emulator_test_log.txt
+set LOG=testler\emulator_test_log.txt
 echo ===== EMULATOR ===== > %LOG%
 %ADB% devices | findstr /r "emulator-[0-9]*.device" >nul || start "" "%SDK%\emulator\emulator.exe" -avd Pixel_8 -gpu swiftshader_indirect
 %ADB% wait-for-device
@@ -16,5 +16,5 @@ call gradlew.bat installDebug --console=plain >> %LOG% 2>&1
 echo kurulum cikis kodu %ERRORLEVEL% >> %LOG%
 %ADB% reverse tcp:8000 tcp:8000 >> %LOG% 2>&1
 call "%USERPROFILE%\anaconda3\Scripts\activate.bat" stilanaliz
-python -X utf8 arayuz_testi.py >> %LOG% 2>&1
+python -X utf8 testler\arayuz_testi.py >> %LOG% 2>&1
 echo ===== BITTI ===== >> %LOG%

@@ -1,5 +1,5 @@
 @echo off
-cd /d "%USERPROFILE%\stil-analiz-mobil"
+cd /d "%~dp0.."
 set SDK=%LOCALAPPDATA%\Android\Sdk
 set ADB="%SDK%\platform-tools\adb.exe"
 %ADB% devices | findstr /r "emulator-[0-9]*.device" >nul || start "" "%SDK%\emulator\emulator.exe" -avd Pixel_8 -gpu swiftshader_indirect
@@ -9,7 +9,7 @@ for /f %%b in ('%ADB% shell getprop sys.boot_completed 2^>nul') do set BOOT=%%b
 if not "%BOOT%"=="1" ( timeout /t 3 /nobreak >nul & goto bekle )
 timeout /t 10 /nobreak >nul
 set "JAVA_HOME=C:\Program Files\Android\Android Studio2\jbr"
-call gradlew.bat installDebug --console=plain > kamera_derleme_log.txt 2>&1
-echo kurulum cikis kodu %ERRORLEVEL% >> kamera_derleme_log.txt
+call gradlew.bat installDebug --console=plain > testler\kamera_derleme_log.txt 2>&1
+echo kurulum cikis kodu %ERRORLEVEL% >> testler\kamera_derleme_log.txt
 call "%USERPROFILE%\anaconda3\Scripts\activate.bat" stilanaliz
-python -X utf8 kamera_testi.py > kamera_testi_log.txt 2>&1
+python -X utf8 testler\kamera_testi.py > testler\kamera_testi_log.txt 2>&1

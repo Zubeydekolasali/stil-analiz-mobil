@@ -164,7 +164,7 @@ fun AnaSayfa(
 
         // Premium bilgilendirme satırı
         if (durum.premium) {
-            Etiket("✦  Premium üyesin · Tüm özellikler açık", zemin = Kahve, yazi = Krem)
+            Etiket("Premium üyesin · Tüm özellikler açık", zemin = Kahve, yazi = Krem)
         } else {
             KilitliKart("Stil Analiz Premium", "Sınırsız kombin, sanal drapaj ve detaylı rapor.", onPremium)
         }
@@ -356,7 +356,7 @@ fun RenkEkrani(vm: MainViewModel, durum: UygulamaDurumu, onSonuc: (SonucTuru) ->
             color = YumusakMetin
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Etiket("☀ Gün ışığı")
+            Etiket("Gün ışığı")
             Etiket("Makyajsız")
             Etiket("Saçın görünsün")
         }
@@ -426,7 +426,7 @@ private val KombinIpuclari = listOf(
         )
     ),
     KombinIpucu(
-        "✶", "Desen karıştırma", "Dengeli ve eğlenceli",
+        "◇", "Desen karıştırma", "Dengeli ve eğlenceli",
         listOf(
             "Bir büyük, bir küçük desen seç.",
             "İki deseni ortak bir renkle bağla.",
@@ -650,7 +650,6 @@ fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, 
                         .padding(10.dp)
                 )
             }
-            Text("✦", color = Karamel, fontSize = 36.sp)
             Text("STİL ANALİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 4.sp)
             Text("Premium", style = MaterialTheme.typography.displaySmall, color = Krem)
             Text("Kişisel stilistin, her zaman yanında.", style = MaterialTheme.typography.bodyLarge, color = Krem.copy(alpha = 0.8f))
@@ -662,7 +661,7 @@ fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, 
                 "Yeni özelliklere öncelik" to "Gelecek güncellemeler önce sende"
             ).forEach { (baslik, aciklama) ->
                 Row(verticalAlignment = Alignment.Top) {
-                    Text("✦", color = Karamel, modifier = Modifier.padding(top = 2.dp))
+                    Text("•", color = Karamel, modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(baslik, style = MaterialTheme.typography.titleMedium, color = Krem)
@@ -675,7 +674,7 @@ fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, 
             if (premium) {
                 Surface(shape = RoundedCornerShape(18.dp), color = KaramelAcik, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "✦  Premium üyesin. Tüm özellikler açık.",
+                        "Premium üyesin. Tüm özellikler açık.",
                         modifier = Modifier.padding(18.dp),
                         style = MaterialTheme.typography.titleMedium,
                         color = Kahve
