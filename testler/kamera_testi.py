@@ -11,7 +11,7 @@ time.sleep(5)
 sonuc = []
 if A.bekle_bul("Hadi Başlayalım", sure=90):
     A.dokun("Hadi Başlayalım", bekle=4)
-    A.dokun("Vücut", bekle=3)
+    A.menu("Analiz", bekle=3)
     A.ekran("k1_vucut")
     ok = A.dokun("Kamera", bekle=8, zorunlu=False)
     sonuc.append(f"Kamera düğmesi bulundu: {ok}")
@@ -38,10 +38,12 @@ if A.bekle_bul("Hadi Başlayalım", sure=90):
         time.sleep(4)
         pid = subprocess.run([A.ADB, "shell", "pidof", "com.example.stilanaliz"], capture_output=True, text=True).stdout.strip()
         sonuc.append("GEÇTİ  Ön kameradan dönünce uygulama çalışıyor" if pid else "KALDI  Uygulama kapandı")
-    # Tercihlerim kartı (Geçmiş sekmesi)
-    if A.dokun("Geçmiş", bekle=3, zorunlu=False):
-        A.ekran("k4_gecmis_tercihler")
-        sonuc.append("GEÇTİ  Tercihlerim kartı görünüyor" if A.bul("TERCİHLERİM") else "KALDI  Tercihlerim kartı yok")
+    # Tercihlerim kartı (Profil ekranı: Ana Sayfa'daki profil simgesi)
+    A.menu("Ana Sayfa", bekle=2)
+    if A.dokun("Profil", bekle=3, zorunlu=False):
+        bulundu = A.kaydir_bul("TERCİHLERİM")
+        A.ekran("k4_profil_tercihler")
+        sonuc.append("GEÇTİ  Tercihlerim kartı görünüyor" if bulundu else "KALDI  Tercihlerim kartı yok")
 else:
     sonuc.append("Uygulama açılmadı")
 odak = subprocess.run([A.ADB, "shell", "dumpsys", "activity", "activities"], capture_output=True, text=True, errors="ignore").stdout

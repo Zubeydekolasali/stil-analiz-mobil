@@ -9,18 +9,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import com.example.stilanaliz.ui.theme.*
 
-// Alt menüdeki sekmeler
-enum class Sekme(val baslik: String, val simge: String) {
-    ANA("Ana Sayfa", "⌂"),
-    VUCUT("Vücut", "◎"),
-    RENK("Renk", "◐"),
-    KESFET("Keşfet", "◇"),
-    GECMIS("Geçmiş", "☰")
+// Alt menüdeki 4 sekme. "Kendi analizini yap" ve Kamera tek sekmede: Analiz
+enum class Sekme(val baslik: String, val simge: Simge) {
+    ANA("Ana Sayfa", Simge.EV),
+    ANALIZ("Analiz", Simge.KAMERA),
+    ONERILER("Öneriler", Simge.ASKI),
+    KESFET("Keşfet", Simge.PUSULA)
 }
+
+// Öneriler sekmesinin alt ekranları
+private const val ONERI_ANA = 0
+private const val ONERI_DETAY = 1
+private const val ONERI_KOMBIN = 2
 
 @Composable
 fun StilUygulamasi(vm: MainViewModel = viewModel()) {
@@ -28,18 +32,36 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
 
     var tanitimGoster by rememberSaveable { mutableStateOf(true) }
     var premiumAcik by rememberSaveable { mutableStateOf(false) }
+    var profilAcik by rememberSaveable { mutableStateOf(false) }
     var sekme by rememberSaveable { mutableStateOf(Sekme.ANA) }
-    var vucutModu by rememberSaveable { mutableStateOf(0) } // 0: fotoğraf, 1: ölçü
+    var analizTuru by rememberSaveable { mutableStateOf(0) }  // 0: vücut, 1: renk
+    var vucutModu by rememberSaveable { mutableStateOf(0) }   // 0: fotoğraf, 1: ölçü
+    var oneriEkrani by rememberSaveable { mutableStateOf(ONERI_ANA) }
 
-    // Uygulama açılınca sunucu bağlantısını kontrol et
     LaunchedEffect(Unit) { vm.baglantiyiKontrolEt() }
+    // Bilgi mesajları 3 saniye sonra kendiliğinden kapanır (hata mesajları kullanıcı kapatana kadar kalır)
+    LaunchedEffect(durum.bilgi) {
+        if (durum.bilgi != null) {
+            delay(3000)
+            vm.bilgiKapat()
+        }
+    }
 
     val sonucTuru = durum.sonucEkrani
+    fun git(s: Sekme) {
+        sekme = s
+        if (s == Sekme.ONERILER) oneriEkrani = ONERI_ANA
+    }
 
-    // Geri tuşu davranışı
+    // Geri tuşu: en üstteki katmanı kapatır
     BackHandler(enabled = premiumAcik) { premiumAcik = false }
     BackHandler(enabled = !premiumAcik && sonucTuru != null) { vm.sonucuKapat() }
-    BackHandler(enabled = !premiumAcik && sonucTuru == null && !tanitimGoster && sekme != Sekme.ANA) {
+    BackHandler(enabled = !premiumAcik && sonucTuru == null && profilAcik) { profilAcik = false }
+    BackHandler(enabled = !premiumAcik && sonucTuru == null && !profilAcik && sekme == Sekme.ONERILER && oneriEkrani != ONERI_ANA) {
+        oneriEkrani = ONERI_ANA
+    }
+    BackHandler(enabled = !premiumAcik && sonucTuru == null && !profilAcik && !tanitimGoster && sekme != Sekme.ANA &&
+            !(sekme == Sekme.ONERILER && oneriEkrani != ONERI_ANA) && sekme != Sekme.KESFET) {
         sekme = Sekme.ANA
     }
 
@@ -57,24 +79,31 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
             sonucTuru != null -> SonucEkrani(
                 tur = sonucTuru,
                 durum = durum,
-                onKapat = {
-                    vm.sonucuKapat()
-                    sekme = Sekme.ANA
-                },
+                onKapat = { vm.sonucuKapat() },
                 onPremium = { premiumAcik = true },
                 onVucut = {
                     vm.sonucuKapat()
-                    sekme = Sekme.VUCUT
+                    analizTuru = 0
+                    git(Sekme.ANALIZ)
                 },
                 onRenk = {
                     vm.sonucuKapat()
-                    sekme = Sekme.RENK
+                    analizTuru = 1
+                    git(Sekme.ANALIZ)
                 },
                 onKesfet = {
                     vm.sonucuKapat()
-                    sekme = Sekme.KESFET
+                    git(Sekme.KESFET)
+                },
+                onOneriler = {
+                    vm.sonucuKapat()
+                    git(Sekme.ONERILER)
                 }
             )
+
+            profilAcik -> Box(Modifier.fillMaxSize().systemBarsPadding()) {
+                ProfilEkrani(vm, durum, onGeri = { profilAcik = false }, onPremium = { premiumAcik = true })
+            }
 
             else -> Scaffold(
                 containerColor = Bej,
@@ -84,8 +113,8 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                             val secili = sekme == s
                             NavigationBarItem(
                                 selected = secili,
-                                onClick = { sekme = s },
-                                icon = { Text(s.simge, fontSize = if (secili) 22.sp else 19.sp) },
+                                onClick = { git(s) },
+                                icon = { SimgeCiz(s.simge, if (secili) Krem else Vizon, 22.dp) },
                                 label = {
                                     Text(
                                         s.baslik,
@@ -94,10 +123,8 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Krem,
                                     selectedTextColor = Kahve,
                                     indicatorColor = Kahve,
-                                    unselectedIconColor = Vizon,
                                     unselectedTextColor = Vizon
                                 )
                             )
@@ -113,33 +140,69 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                     when (sekme) {
                         Sekme.ANA -> AnaSayfa(
                             durum = durum,
-                            onSekme = { sekme = it },
-                            onOlcu = {
-                                vucutModu = 1
-                                sekme = Sekme.VUCUT
-                            },
-                            onPremium = { premiumAcik = true },
-                            onSonuc = { vm.sonucuAc(it) },
+                            onAnalizeBasla = { git(Sekme.ANALIZ) },
+                            onProfil = { profilAcik = true },
+                            onOneriler = { git(Sekme.ONERILER) },
                             onBaglanti = { vm.baglantiyiKontrolEt() }
                         )
-                        Sekme.VUCUT -> VucutEkrani(
-                            vm = vm,
-                            durum = durum,
-                            mod = vucutModu,
-                            onMod = { vucutModu = it },
-                            onSonuc = { vm.sonucuAc(it) }
-                        )
-                        Sekme.RENK -> RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
+                        Sekme.ANALIZ -> Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+                                IkiliSecim(listOf("Vücut Analizi", "Renk Analizi"), analizTuru) { analizTuru = it }
+                            }
+                            Box(Modifier.weight(1f)) {
+                                if (analizTuru == 0) {
+                                    VucutEkrani(
+                                        vm = vm,
+                                        durum = durum,
+                                        mod = vucutModu,
+                                        onMod = { vucutModu = it },
+                                        onSonuc = { vm.sonucuAc(it) }
+                                    )
+                                } else {
+                                    RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
+                                }
+                            }
+                        }
+                        Sekme.ONERILER -> when (oneriEkrani) {
+                            ONERI_DETAY -> MakyajDetayEkrani(
+                                vm = vm,
+                                durum = durum,
+                                onGeri = { oneriEkrani = ONERI_ANA },
+                                onDene = {
+                                    analizTuru = 1
+                                    git(Sekme.ANALIZ)
+                                }
+                            )
+                            ONERI_KOMBIN -> KombinlerEkrani(
+                                durum = durum,
+                                onGeri = { oneriEkrani = ONERI_ANA },
+                                onPremium = { premiumAcik = true },
+                                onVucut = {
+                                    analizTuru = 0
+                                    git(Sekme.ANALIZ)
+                                },
+                                onRenk = {
+                                    analizTuru = 1
+                                    git(Sekme.ANALIZ)
+                                }
+                            )
+                            else -> OnerilerEkrani(
+                                vm = vm,
+                                durum = durum,
+                                onDetay = { oneriEkrani = ONERI_DETAY },
+                                onKombinler = { oneriEkrani = ONERI_KOMBIN },
+                                onAnalizeBasla = { git(Sekme.ANALIZ) }
+                            )
+                        }
                         Sekme.KESFET -> KesfetEkrani(
                             vm = vm,
                             durum = durum,
-                            onAnalizYap = {
-                                vucutModu = 0
-                                sekme = Sekme.VUCUT
+                            onRenkAnalizi = {
+                                analizTuru = 1
+                                git(Sekme.ANALIZ)
                             },
-                            onRenkAnalizi = { sekme = Sekme.RENK }
+                            onGeriAna = { sekme = Sekme.ANA }
                         )
-                        Sekme.GECMIS -> GecmisEkrani(vm = vm, durum = durum)
                     }
                 }
             }
@@ -155,7 +218,6 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
             durum.bilgi?.let { DurumBandi(it, hata = false) { vm.mesajKapat() } }
         }
 
-        // Yükleniyor durumu: ekranı kilitler, ilerleme gösterir
         if (durum.yukleniyor) YukleniyorKatmani(durum.yuklemeMetni)
     }
 }

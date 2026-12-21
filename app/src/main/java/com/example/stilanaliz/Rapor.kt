@@ -223,6 +223,8 @@ private val kombinFotoOnbellegi = mutableMapOf<String, Bitmap>()
 @Composable
 fun kombinFotosu(yol: String?): Bitmap? {
     val sonuc by produceState(initialValue = yol?.let { kombinFotoOnbellegi[it] }, yol) {
+        // Yol değişince (ör. Günlük -> Gece, filtre değişimi) eski fotoğraf ekranda kalmasın
+        value = yol?.let { kombinFotoOnbellegi[it] }
         if (yol == null || value != null) return@produceState
         value = try {
             withContext(Dispatchers.IO) {

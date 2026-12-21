@@ -128,7 +128,63 @@ data class StilRaporu(
     val kombinler: List<Kombin>?,
     @SerializedName("kilitli_kombin_sayisi") val kilitliKombinSayisi: Int,
     @SerializedName("tercih_notu") val tercihNotu: String? = null,
-    val boy: BoyBilgisi? = null
+    val boy: BoyBilgisi? = null,
+    @SerializedName("makyaj_taki") val makyajTaki: MakyajTaki? = null,
+    val gorunum: GorunumBilgisi? = null,
+    @SerializedName("toplam_kombin") val toplamKombin: Int = 0
+)
+
+// Look-first sonuç: mevsim + cinsiyet + durum (Günlük / Ofis / Gece) için küratörlü görünümler
+data class GorunumSekmesi(
+    val anahtar: String,
+    val ad: String,
+    val makyaj: String,
+    val kombin: String,
+    val aksesuar: String,
+    val gorunum: String,
+    val renkler: List<String>,
+    val uyum: Int,
+    val foto: String
+)
+
+data class DetayNoktasi(val ad: String, val metin: String)
+
+data class GorunumSecenegi(val ad: String, val metin: String, val foto: String)
+
+data class GorunumDetayi(
+    val baslik: String,
+    val foto: String,
+    val noktalar: List<DetayNoktasi>,
+    val rozet: String,
+    val neden: String,
+    val uygun: List<String>,
+    val kacin: List<String>,
+    val secenekler: List<GorunumSecenegi>
+)
+
+data class GorunumBilgisi(
+    val mevsim: String,
+    val baslik: String,
+    val sekmeler: List<GorunumSekmesi>,
+    val palet: List<RenkOrnegi>,
+    val metal: String,
+    val kacin: List<String>,
+    val neden: String,
+    val detay: GorunumDetayi
+)
+
+// Renk mevsimine göre makyaj ve takı (erkekte aksesuar) önerileri
+data class MakyajBolumu(val bolum: String, val renkler: List<RenkOrnegi>)
+
+data class MakyajTaki(
+    val mevsim: String,
+    val makyaj: List<MakyajBolumu>?,      // erkekte null
+    val fondoten: String? = null,
+    val metal: String,
+    val taslar: List<RenkOrnegi>,
+    val inci: String? = null,
+    val aksesuar: List<String>? = null,   // yalnızca erkekte
+    val notlar: List<String> = emptyList()
 )
 
 data class BoyBilgisi(
@@ -146,7 +202,8 @@ data class RaporIstegi(
     @SerializedName("kacinilan_renkler") val kacinilanRenkler: List<String> = emptyList(),
     // Profil: "kadin", "erkek" ya da null; boy santimetre
     val cinsiyet: String? = null,
-    val boy: Double? = null
+    val boy: Double? = null,
+    val kontrast: String? = null    // renk analizindeki kontrast: makyaj önerisini kişiselleştirir
 )
 
 data class OlcuIstegi(
@@ -209,7 +266,16 @@ data class HaberCevabi(val haberler: List<Haber>, val hata: String?)
 
 data class RehberBolumu(val baslik: String, val maddeler: List<String>)
 
-data class RehberModulu(val kimlik: String, val baslik: String, val cinsiyet: String, val ozet: String, val bolumler: List<RehberBolumu>)
+data class RehberModulu(
+    val kimlik: String,
+    val baslik: String,
+    val cinsiyet: String,
+    val ozet: String,
+    val bolumler: List<RehberBolumu>,
+    val kategori: String = "Stil",
+    val kisa: String? = null,
+    val foto: String? = null
+)
 
 data class ModulCevabi(val moduller: List<RehberModulu>, @SerializedName("not") val bilgiNotu: String?)
 

@@ -26,156 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
 
 // ===================================================================
-// ANA SAYFA
-// ===================================================================
-@Composable
-private fun KisayolKarti(simge: String, baslik: String, alt: String, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier
-            .clip(KartSekli)
-            .clickable { onClick() },
-        shape = KartSekli,
-        color = Krem,
-        border = BorderStroke(1.dp, CizgiRengi)
-    ) {
-        Column(Modifier.padding(18.dp)) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(KaramelAcik),
-                contentAlignment = Alignment.Center
-            ) { Text(simge, fontSize = 18.sp, color = Kahve) }
-            Spacer(Modifier.height(12.dp))
-            Text(baslik, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Kahve)
-            Text(alt, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
-        }
-    }
-}
-
-@Composable
-private fun ProfilSatiri(etiket: String, deger: String?, onAnaliz: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onAnaliz() }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(etiket, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin, modifier = Modifier.weight(1f))
-        if (deger != null) {
-            Text(deger, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Kahve)
-            Spacer(Modifier.width(6.dp))
-            Text("›", style = MaterialTheme.typography.titleMedium, color = Vizon)
-        } else {
-            Text("Analiz et →", style = MaterialTheme.typography.labelLarge, color = Karamel)
-        }
-    }
-}
-
-@Composable
-fun AnaSayfa(
-    durum: UygulamaDurumu,
-    onSekme: (Sekme) -> Unit,
-    onOlcu: () -> Unit,
-    onPremium: () -> Unit,
-    onSonuc: (SonucTuru) -> Unit,
-    onBaglanti: () -> Unit
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        // Karşılama başlığı ve ince renk şeridi
-        Column {
-            Text("HOŞ GELDİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            Text("STİL ANALİZ", style = MaterialTheme.typography.headlineLarge, color = Kahve, letterSpacing = 4.sp)
-            Text("Kişisel stilistin cebinde", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
-        }
-        MarkaSeridi(yukseklik = 6.dp)
-
-        // En dikkat çekici alan: Tam stil analizi
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(KartSekli)
-                .clickable { onSekme(Sekme.VUCUT) },
-            shape = KartSekli,
-            color = Kahve
-        ) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("KİŞİSEL STİL RAPORU", style = MaterialTheme.typography.labelSmall, color = KaramelAcik, letterSpacing = 2.sp)
-                Text("Tam Stil Analizi", style = MaterialTheme.typography.headlineMedium, color = Krem)
-                Text(
-                    "Tek bir tam boy fotoğrafla vücut tipini ve ten rengini birlikte analiz et, sana özel kombinleri gör.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Krem.copy(alpha = 0.85f)
-                )
-                Spacer(Modifier.height(4.dp))
-                Surface(shape = RoundedCornerShape(50), color = Karamel) {
-                    Text(
-                        "Başla  →",
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Kahve
-                    )
-                }
-            }
-        }
-
-        // Yan yana iki kısayol
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KisayolKarti("◐", "Renk Analizi", "Yakın yüz fotoğrafıyla", Modifier.weight(1f)) { onSekme(Sekme.RENK) }
-            KisayolKarti("◇", "Ölçülerim", "Mezurayla hesapla", Modifier.weight(1f)) { onOlcu() }
-        }
-
-        // Profil
-        StilKarti {
-            Text("PROFİLİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            ProfilSatiri("Vücut tipi", durum.vucutTipi) {
-                when {
-                    durum.vucutTipi == null -> onSekme(Sekme.VUCUT)
-                    durum.analizSonuc?.vucut?.basarili == true -> onSonuc(SonucTuru.VUCUT_FOTO)
-                    durum.olcuSonuc != null -> onSonuc(SonucTuru.OLCU)
-                    else -> onSekme(Sekme.VUCUT)
-                }
-            }
-            HorizontalDivider(color = CizgiRengi)
-            ProfilSatiri("Renk mevsimi", durum.mevsim) {
-                when {
-                    durum.mevsim == null -> onSekme(Sekme.RENK)
-                    durum.renkSonuc?.basarili == true -> onSonuc(SonucTuru.RENK)
-                    else -> onSekme(Sekme.RENK)
-                }
-            }
-        }
-
-        durum.rapor?.let {
-            StilRaporuBolumu(
-                it, durum.premium, onPremium,
-                onVucutAnalizi = { onSekme(Sekme.VUCUT) },
-                onRenkAnalizi = { onSekme(Sekme.RENK) }
-            )
-        }
-
-        // Premium bilgilendirme satırı
-        if (durum.premium) {
-            Etiket("Premium üyesin · Tüm özellikler açık", zemin = Kahve, yazi = Krem)
-        } else {
-            KilitliKart("Stil Analiz Premium", "Sınırsız kombin, sanal drapaj ve detaylı rapor.", onPremium)
-        }
-
-        // Sunucu bağlantı durumu
-        BaglantiDurumu(durum.baglanti, onTekrar = onBaglanti)
-        Spacer(Modifier.height(8.dp))
-    }
-}
-
-// ===================================================================
 // VÜCUT ANALİZİ (fotoğraf + ölçü)
 // ===================================================================
 fun olcuHatasi(deger: String): String? {
@@ -670,6 +520,31 @@ private fun PlanKarti(ad: String, fiyat: String, alt: String, secili: Boolean, o
 }
 
 @Composable
+private fun PremiumMaddesi(baslik: String, aciklama: String, yakinda: Boolean, soluk: Boolean) {
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .padding(top = 7.dp)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(if (soluk) Krem.copy(alpha = 0.5f) else Karamel)
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(baslik, style = MaterialTheme.typography.titleMedium, color = if (soluk) Krem.copy(alpha = 0.8f) else Krem)
+            Text(aciklama, style = MaterialTheme.typography.bodySmall, color = Krem.copy(alpha = 0.65f))
+        }
+        if (yakinda) {
+            Text("Yakında", style = MaterialTheme.typography.labelSmall, color = PremiumZemin,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Karamel)
+                    .padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+    }
+}
+
+@Composable
 fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, onKapat: () -> Unit) {
     var plan by rememberSaveable { mutableStateOf(0) }
     var onayAcik by remember { mutableStateOf(false) }
@@ -688,35 +563,31 @@ fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(
-                    "✕",
-                    color = Krem,
-                    fontSize = 22.sp,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onKapat() }
-                        .padding(10.dp)
-                )
+                SimgeDugme(Simge.KAPAT, "Kapat", onKapat, renk = Krem)
             }
             Text("STİL ANALİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 4.sp)
             Text("Premium", style = MaterialTheme.typography.displaySmall, color = Krem)
             Text("Kişisel stilistin, her zaman yanında.", style = MaterialTheme.typography.bodyLarge, color = Krem.copy(alpha = 0.8f))
 
+            Text("ÜCRETSİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 2.sp)
             listOf(
-                "Sınırsız kişisel kombin" to "Vücut tipine ve renklerine göre bütün kombinler",
-                "Sanal renk drapajı" to "Yüzünü paletindeki renklerle yan yana gör",
-                "Detaylı stil raporu" to "Yakışanlar, kaçınılacaklar ve takı önerileri",
-                "Yeni özelliklere öncelik" to "Gelecek güncellemeler önce sende"
-            ).forEach { (baslik, aciklama) ->
-                Row(verticalAlignment = Alignment.Top) {
-                    Text("•", color = Karamel, modifier = Modifier.padding(top = 2.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(baslik, style = MaterialTheme.typography.titleMedium, color = Krem)
-                        Text(aciklama, style = MaterialTheme.typography.bodySmall, color = Krem.copy(alpha = 0.7f))
-                    }
-                }
-            }
+                "Mevsim ve alt ton tespiti" to "Temel renk mevsimi ve soğuk / sıcak alt ton",
+                "Özet palet" to "Sana yakışan 8 renk ve kaçınılacaklar",
+                "Sınırlı kombin" to "Her durum için örnek görünümler",
+                "Temel tercihler" to "Etekli kombin ve istemediğin renkler"
+            ).forEach { (b, a) -> PremiumMaddesi(b, a, yakinda = false, soluk = true) }
+            Text("PRO", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 2.sp)
+            listOf(
+                Triple("Sınırsız kişisel kombin", "Vücut tipine ve renklerine göre bütün kombinler", false),
+                Triple("Sanal renk drapajı", "Yüzünü paletindeki renklerle yan yana gör", false),
+                Triple("QR stil kartı", "Kuaförün ya da makyaj sanatçınla paylaş", false),
+                Triple("Analiz geçmişi", "Bütün analizlerin telefonda saklanır", false),
+                Triple("Benim Üzerimde Gör (sanal deneme)", "Kıyafetleri kendi fotoğrafında dene", true),
+                Triple("Alışveriş ve muadil eşleştirme", "Paletine uygun ürünleri bul", true),
+                Triple("Etkinlik ve kapsül gardırop planlayıcı", "Haftalık ve davet planları", true),
+                Triple("Gelişmiş PDF stil kitabı", "Kişisel renk kitabı ve detaylı rapor", true),
+                Triple("Işık kalibrasyonu", "Farklı ışıkta daha doğru renk ölçümü", true)
+            ).forEach { (b, a, y) -> PremiumMaddesi(b, a, yakinda = y, soluk = false) }
 
             Spacer(Modifier.height(4.dp))
             if (premium) {

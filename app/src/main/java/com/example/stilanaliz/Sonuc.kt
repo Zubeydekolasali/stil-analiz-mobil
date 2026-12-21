@@ -33,7 +33,8 @@ fun SonucEkrani(
     onPremium: () -> Unit,
     onVucut: () -> Unit,
     onRenk: () -> Unit,
-    onKesfet: () -> Unit = {}
+    onKesfet: () -> Unit = {},
+    onOneriler: () -> Unit = {}
 ) {
     Box(
         Modifier
@@ -50,15 +51,7 @@ fun SonucEkrani(
         ) {
             // Üst bar
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "←",
-                    fontSize = 24.sp,
-                    color = Kahve,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onKapat() }
-                        .padding(8.dp)
-                )
+                SimgeDugme(Simge.GERI, "Geri", onKapat)
                 Spacer(Modifier.width(8.dp))
                 Text("SONUCUN", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 3.sp)
             }
@@ -69,7 +62,10 @@ fun SonucEkrani(
                 SonucTuru.RENK -> RenkSonucu(durum, onPremium)
             }
 
-            Etiket("✓  Sonucun profiline kaydedildi", zemin = Color(0xFFE3EDE4), yazi = Color(0xFF2E5A36))
+            Etiket("Sonucun profiline kaydedildi", zemin = Color(0xFFE3EDE4), yazi = Color(0xFF2E5A36))
+            if (durum.rapor?.gorunum != null) {
+                AnaButon("Önerilerimi gör", onClick = onOneriler)
+            }
 
             durum.rapor?.let {
                 StilRaporuBolumu(
@@ -80,6 +76,7 @@ fun SonucEkrani(
             }
 
             durum.rapor?.boy?.let { BoyOnerileriKarti(it.boyGrubu, it.boy.toInt(), it.boyOnerileri) }
+            durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
 
             StilKarti(zemin = KaramelAcik) {
                 Text("BU SEZONUN TRENDLERİ", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 2.sp)
@@ -261,7 +258,7 @@ private fun RenkSonucu(durum: UygulamaDurumu, onPremium: () -> Unit) {
 
 // ---------------- Boya göre öneriler ----------------
 @Composable
-private fun BoyOnerileriKarti(grup: String, boy: Int, oneriler: List<String>) {
+fun BoyOnerileriKarti(grup: String, boy: Int, oneriler: List<String>) {
     StilKarti {
         Text("BOYUNA GÖRE", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
         Text("$boy cm · $grup boy", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)

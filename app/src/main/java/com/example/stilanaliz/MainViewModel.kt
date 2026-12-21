@@ -112,6 +112,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Öneriler ekranındaki görünümü (Günlük / Ofis / Gece) geçmişe kaydeder
+    fun gorunumuKaydet(s: GorunumSekmesi) {
+        viewModelScope.launch {
+            gecmiseKaydet("Kaydedilen görünüm", "${s.ad}: ${s.kombin} · ${s.makyaj} · Uyum %${s.uyum}")
+            guncelle { it.copy(bilgi = "Görünüm kaydedildi. Profil ekranındaki geçmişte bulabilirsin.") }
+        }
+    }
+
     // Analiz yanlışsa kullanıcı doğrusunu seçer; kayıt "Elle düzeltme" olarak saklanır
     fun profiliElleDuzelt(tip: String?, mevsim: String?) {
         viewModelScope.launch {
@@ -181,6 +189,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Genel ----------------
     fun mesajKapat() = guncelle { it.copy(hata = null, bilgi = null) }
+
+    fun bilgiKapat() = guncelle { it.copy(bilgi = null) }
 
     fun sonucuAc(tur: SonucTuru) = guncelle { it.copy(sonucEkrani = tur) }
 
@@ -345,7 +355,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         try {
             val rapor = ApiClient.api.rapor(
                 RaporIstegi(d.vucutTipi, d.mevsim, d.premium, d.etekIstemiyor, d.kacinilanRenkler.sorted(),
-                    d.cinsiyet, d.boy?.toDouble())
+                    d.cinsiyet, d.boy?.toDouble(), d.renkSonuc?.kontrast)
             )
             guncelle { it.copy(rapor = rapor) }
         } catch (e: Exception) {
@@ -384,8 +394,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Profil: cinsiyet ve boy ----------------
     fun profilAyarla(cinsiyet: String?, boy: Int?) {
         tercihler.edit().putString("cinsiyet", cinsiyet).putInt("boy", boy ?: 0).apply()
-        val modulYenile = cinsiyet != _durum.value.cinsiyet
-        guncelle { it.copy(cinsiyet = cinsiyet, boy = boy, moduller = if (modulYenile) null else it.moduller) }
+        guncelle { it.copy(cinsiyet = cinsiyet, boy = boy) }
         viewModelScope.launch { raporuGetir() }
     }
 
@@ -399,7 +408,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             yuklemeBasla("Trendler yükleniyor…")
             try {
                 val kesfet = ApiClient.api.kesfet()
-                val moduller = ApiClient.api.rehberModulleri(_durum.value.cinsiyet)
+                val moduller = ApiClient.api.rehberModulleri(null)   // hepsi; filtre ekranda uygulanır
                 guncelle { it.copy(kesfet = kesfet, moduller = moduller, baglanti = true, yukleniyor = false) }
             } catch (e: Exception) {
                 basarisiz(e)

@@ -22,14 +22,17 @@ Emülatör, bilgisayardaki sunucuya `adb reverse tcp:8000 tcp:8000` komutuyla ba
 ```
 app/src/main/java/com/example/stilanaliz/
 ├── MainActivity.kt          Uygulamanın giriş noktası
-├── Uygulama.kt              Alt menü ve ekranlar arası geçiş
+├── Uygulama.kt              Alt menü (Ana Sayfa, Analiz, Öneriler, Keşfet) ve ekranlar arası geçiş
+├── AnaSayfa.kt              Karşılama, 3 adımlı akış, Analize Başla
+├── Oneriler.kt              Öneriler (Günlük / Ofis / Gece), makyaj & stil detayı, kombinler
+├── Simgeler.kt              Canvas ile çizilen menü ve üst çubuk simgeleri
 ├── MainViewModel.kt         Durum yönetimi (StateFlow) ve sunucu çağrıları
 ├── ApiService.kt            Retrofit arayüzü ve veri sınıfları
 ├── Tanitim.kt               Tanıtım ekranı
-├── Ekranlar.kt              Ana sayfa, vücut (profil kartı), renk ve rehber ekranları
-├── Kesfet.kt                Keşfet: trendler, mevsimime uyarla, haberler, rehber modülleri
+├── Ekranlar.kt              Vücut (profil kartı), renk, rehber ve Premium ekranları
+├── Kesfet.kt                Keşfet: filtre çipleri, 2 sütunlu kartlar, rehber ve trend ayrıntısı
 ├── Sonuc.kt, Rapor.kt       Analiz sonucu ve stil raporu
-├── Gecmis.kt                Geçmiş, tercihler ve profili elle düzeltme
+├── Gecmis.kt                Profil & Stil Kartı: QR önizleme, tercihler, elle düzenleme, analiz geçmişi
 ├── Veritabani.kt            Room veri tabanı (Entity, DAO)
 ├── QrStilKartiActivity.kt   QR stil kartı (XML ekran, Intent ile açılır)
 ├── Bilesenler.kt            Ortak bileşenler (fotoğraf seçici, butonlar)
@@ -46,9 +49,10 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Renk analizi: yakın yüz fotoğrafından renk mevsimi, palet ve kaçınılacak renkler
 - Kamera ve galeri; ön (selfie) ve arka kamera seçimi
 - Gerçek fotoğraflı kombin önerileri (kadın ve erkek) ve kişisel stil raporu
-- Keşfet: sezon sezon defile trendleri, her trend fotoğrafının görüntü işleme analizi (baskın renkler, kontrast, kesim, kumaş), "Mevsimime uyarla", güncel moda haber başlıkları ve seçilebilir rehber modülleri
-- Tercihler: etekli kombin istememe, istenmeyen renkler
-- Geçmiş: analizler Room veri tabanında saklanır, profil elle düzeltilebilir
+- Öneriler: Günlük / Ofis / Gece sekmeli görünüm kartı (gerçek fotoğraf, makyaj, kombin, aksesuar, uyum puanı), palet, "Neden sana uyuyor?", makyaj & stil detayı ve kombinler; üstte paylaş ve kaydet simgeleri
+- Keşfet: Hepsi / Kadın / Erkek ve kategori çipleri (Trendler, Makyaj, Bakım, Stil, Aksesuar, Gardırop), fotoğraflı kartlar; trend ayrıntısında görüntü işleme analizi ve "Mevsimime uyarla"; güncel moda haber başlıkları
+- Profil & Stil Kartı (ana sayfadaki profil simgesi): QR önizleme, tercihler, profili elle düzenleme, analiz geçmişi (Room)
+- Premium (demo): Ücretsiz ve Pro katmanları; henüz yapılmayan Pro özellikleri "Yakında" olarak işaretli
 - QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG olarak kaydedilir
 - Yükleniyor, başarılı ve hata durumları
 
@@ -56,7 +60,7 @@ testler/                     Emülatörde arayüz ve kamera testleri
 
 1. Görüntü işleme deposundaki `baslat.bat` ile sunucuyu başlatın.
 2. Projeyi Android Studio'da açın ve Pixel 8 emülatöründe çalıştırın.
-3. Emülatör için: `adb reverse tcp:8000 tcp:8000`
+3. Emülatör için: `adb reverse tcp:8000 tcp:8000` (`baslat.bat` bunu `baglanti_izle.bat` ile kendisi yapar)
 
 ## Testler
 

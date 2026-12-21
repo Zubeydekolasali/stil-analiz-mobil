@@ -1,18 +1,30 @@
 package com.example.stilanaliz
 
 import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.BarcodeEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,93 +34,156 @@ val MEVSIMLER = listOf("İlkbahar", "Yaz", "Sonbahar", "Kış")
 
 private val tarihBicimi = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
 
+// Kış ve Yaz soğuk, İlkbahar ve Sonbahar sıcak alt tonlu mevsimlerdir
+fun altTon(mevsim: String?): String? = when (mevsim) {
+    "Kış", "Yaz" -> "Soğuk Alt Ton"
+    "İlkbahar", "Sonbahar" -> "Sıcak Alt Ton"
+    else -> null
+}
+
+private fun qrOnizleme(metin: String): Bitmap? = try {
+    val matris = QRCodeWriter().encode(metin, BarcodeFormat.QR_CODE, 300, 300,
+        mapOf(EncodeHintType.CHARACTER_SET to "UTF-8", EncodeHintType.MARGIN to 1))
+    BarcodeEncoder().createBitmap(matris)
+} catch (e: Exception) {
+    null
+}
+
 // ===================================================================
-// GEÇMİŞ EKRANI: Room'daki kayıtlar, profili elle düzeltme, QR stil kartı
+// PROFİL & STİL KARTI: QR kart, Pro tanıtımı, tercihler, elle düzenleme, analiz geçmişi (Room)
 // ===================================================================
 @Composable
-fun GecmisEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
+fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, onPremium: () -> Unit) {
     val kayitlar by vm.gecmis.collectAsState()
     val context = LocalContext.current
+    val palet = durum.rapor?.renk?.palet.orEmpty()
+    val renkler = palet.take(4).joinToString(", ") { it.ad }
+    val qrMetni = stilKartiMetni(durum.vucutTipi, durum.mevsim, renkler)
+    val qr = remember(qrMetni) { if (durum.vucutTipi != null || durum.mevsim != null) qrOnizleme(qrMetni) else null }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        BolumBasligi("Geçmiş", "Analizlerin ve stil kartın")
-
-        // --- QR stil kartı (Hafta 12): Intent ile ayrı Activity açılır ---
-        StilKarti {
-            Text("QR STİL KARTI", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            Text(
-                "Vücut tipini ve renk mevsimini QR koda çevir, kaydet ya da paylaş.",
-                style = MaterialTheme.typography.bodySmall,
-                color = YumusakMetin
-            )
-            AnaButon(
-                "QR stil kartı oluştur",
-                onClick = {
-                    val renkler = durum.rapor?.renk?.palet?.take(4)?.joinToString(", ") { it.ad }
-                    val intent = Intent(context, QrStilKartiActivity::class.java).apply {
-                        putExtra(QrStilKartiActivity.EK_VUCUT, durum.vucutTipi)
-                        putExtra(QrStilKartiActivity.EK_MEVSIM, durum.mevsim)
-                        putExtra(QrStilKartiActivity.EK_RENKLER, renkler)
-                    }
-                    context.startActivity(intent)
-                },
-                enabled = durum.vucutTipi != null || durum.mevsim != null
-            )
-            if (durum.vucutTipi == null && durum.mevsim == null) {
-                Text("Önce bir analiz yap.", style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
-            }
-        }
-
-        // --- Kullanıcı tercihleri: kombin önerilerini kişiselleştirir ---
-        TercihlerKarti(
-            durum = durum,
-            onEtek = { vm.etekTercihiniDegistir(it) },
-            onRenk = { vm.renkTercihiniDegistir(it) }
-        )
-
-        // --- Elle düzeltme: analiz yanlışsa kullanıcı kendisi seçer ---
-        ElleDuzeltmeKarti(durum) { tip, mevsim -> vm.profiliElleDuzelt(tip, mevsim) }
-
-        // --- Room'dan gelen kayıtlar ---
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "KAYITLAR (${kayitlar.size})",
-                style = MaterialTheme.typography.labelSmall,
-                color = Karamel,
-                letterSpacing = 2.sp,
-                modifier = Modifier.weight(1f)
-            )
-            if (kayitlar.isNotEmpty()) {
-                TextButton(onClick = { vm.gecmisiTemizle() }) { Text("Tümünü sil", color = Kahve) }
-            }
-        }
-        if (kayitlar.isEmpty()) {
-            Text(
-                "Henüz kayıt yok. Yaptığın her analiz burada saklanır.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = YumusakMetin
-            )
-        }
-        kayitlar.forEach { k ->
+    Column(Modifier.fillMaxSize()) {
+        UstCubuk("Profil & Stil Kartı", onGeri = onGeri)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // --- Stil kartı + QR önizleme ---
             StilKarti {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(k.tur.uppercase(Locale.forLanguageTag("tr")), style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 1.sp)
-                        Text(tarihBicimi.format(Date(k.tarih)), style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("STİL KARTIM", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+                        Text(
+                            durum.mevsim?.let { m -> "$m Mevsimi" + (altTon(m)?.let { " · $it" } ?: "") } ?: "Renk analizi yapılmadı",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KoyuMetin
+                        )
+                        Text("Vücut tipi: ${durum.rapor?.vucut?.let { it.gorunenAd ?: it.ad } ?: durum.vucutTipi ?: "-"}",
+                            style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
                     }
-                    TextButton(onClick = { vm.kayittanYukle(k) }) { Text("Profile yükle", color = Kahve) }
-                    TextButton(onClick = { vm.kayitSil(k) }) { Text("Sil", color = Arduvaz) }
+                    Box(
+                        Modifier
+                            .size(92.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (qr != null) {
+                            Image(qr.asImageBitmap(), contentDescription = "QR önizleme", modifier = Modifier.size(84.dp))
+                        } else {
+                            Text("QR", color = Vizon, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
-                Text(k.ozet, style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
+                if (palet.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(18.dp)
+                            .clip(RoundedCornerShape(50))
+                    ) {
+                        palet.take(8).forEach { r -> Box(Modifier.weight(1f).fillMaxHeight().background(hexRenk(r.hex))) }
+                    }
+                }
+                AnaButon(
+                    "QR Stil Kartı Oluştur",
+                    onClick = {
+                        val intent = Intent(context, QrStilKartiActivity::class.java).apply {
+                            putExtra(QrStilKartiActivity.EK_VUCUT, durum.vucutTipi)
+                            putExtra(QrStilKartiActivity.EK_MEVSIM, durum.mevsim)
+                            putExtra(QrStilKartiActivity.EK_RENKLER, renkler)
+                        }
+                        context.startActivity(intent)
+                    },
+                    enabled = durum.vucutTipi != null || durum.mevsim != null
+                )
+                if (durum.vucutTipi == null && durum.mevsim == null) {
+                    Text("Önce bir analiz yap.", style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                }
             }
+
+            // --- Pro tanıtımı ---
+            Surface(Modifier.fillMaxWidth(), shape = KartSekli, color = Kahve) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (durum.premium) "PRO ÜYESİN" else "PRO", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+                    Text("PDF Stil Kitabı & Sanal Deneme", style = MaterialTheme.typography.titleMedium, color = Krem)
+                    Text(
+                        "Detaylı analiz raporu, kişisel renk kitabı ve kıyafetleri kendi üzerinde sanal deneme (VTO) ayrıcalığı.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Krem.copy(alpha = 0.8f)
+                    )
+                    Button(
+                        onClick = onPremium,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Karamel, contentColor = Kahve)
+                    ) { Text("Premium'u Keşfet") }
+                }
+            }
+
+            ProfilKarti(durum) { c, b -> vm.profilAyarla(c, b) }
+
+            TercihlerKarti(
+                durum = durum,
+                onEtek = { vm.etekTercihiniDegistir(it) },
+                onRenk = { vm.renkTercihiniDegistir(it) }
+            )
+
+            ElleDuzeltmeKarti(durum) { tip, mevsim -> vm.profiliElleDuzelt(tip, mevsim) }
+
+            // --- Room'dan gelen analiz geçmişi ---
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "ANALİZ GEÇMİŞİ (${kayitlar.size})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Karamel,
+                    letterSpacing = 2.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                if (kayitlar.isNotEmpty()) {
+                    TextButton(onClick = { vm.gecmisiTemizle() }) { Text("Tümünü sil", color = Kahve) }
+                }
+            }
+            if (kayitlar.isEmpty()) {
+                Text("Henüz kayıt yok. Yaptığın her analiz burada saklanır.",
+                    style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
+            }
+            kayitlar.forEach { k ->
+                StilKarti {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(k.tur.uppercase(Locale.forLanguageTag("tr")), style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 1.sp)
+                            Text(tarihBicimi.format(Date(k.tarih)), style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                        }
+                        TextButton(onClick = { vm.kayittanYukle(k) }) { Text("Profile yükle", color = Kahve) }
+                        TextButton(onClick = { vm.kayitSil(k) }) { Text("Sil", color = Arduvaz) }
+                    }
+                    Text(k.ozet, style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -118,16 +193,16 @@ private fun ElleDuzeltmeKarti(durum: UygulamaDurumu, onKaydet: (String?, String?
     var mevsim by rememberSaveable(durum.mevsim) { mutableStateOf(durum.mevsim) }
 
     StilKarti {
-        Text("PROFİLİ ELLE DÜZELT", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+        Text("PROFİLİ ELLE DÜZENLE", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
         Text(
             "Analiz sonucu sana uymuyorsa doğrusunu seç. Öneriler buna göre yenilenir.",
             style = MaterialTheme.typography.bodySmall,
             color = YumusakMetin
         )
-        SecimSatiri("Vücut tipi", VUCUT_TIPLERI, tip) { tip = it }
-        SecimSatiri("Renk mevsimi", MEVSIMLER, mevsim) { mevsim = it }
+        SecimSatiri("Vücut Tipi", VUCUT_TIPLERI, tip) { tip = it }
+        SecimSatiri("Renk Mevsimi", MEVSIMLER, mevsim) { mevsim = it }
         AnaButon(
-            "Düzeltmeyi kaydet",
+            "Düzeltmeleri Kaydet",
             onClick = { onKaydet(tip, mevsim) },
             enabled = tip != durum.vucutTipi || mevsim != durum.mevsim
         )
@@ -140,7 +215,7 @@ private fun SecimSatiri(etiket: String, secenekler: List<String>, secili: String
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(etiket, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin, modifier = Modifier.weight(1f))
         Box {
-            OutlinedButton(onClick = { acik = true }) { Text(secili ?: "Seç", color = Kahve) }
+            OutlinedButton(onClick = { acik = true }, border = BorderStroke(1.dp, CizgiRengi)) { Text(secili ?: "Seç", color = Kahve) }
             DropdownMenu(expanded = acik, onDismissRequest = { acik = false }) {
                 secenekler.forEach { s ->
                     DropdownMenuItem(text = { Text(s) }, onClick = {
@@ -158,11 +233,6 @@ private fun SecimSatiri(etiket: String, secenekler: List<String>, secili: String
 private fun TercihlerKarti(durum: UygulamaDurumu, onEtek: (Boolean) -> Unit, onRenk: (String) -> Unit) {
     StilKarti {
         Text("TERCİHLERİM", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-        Text(
-            "Kombin önerileri bu seçimlere göre hazırlanır. Seçimlerin telefonda saklanır.",
-            style = MaterialTheme.typography.bodySmall,
-            color = YumusakMetin
-        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Etekli kombin önerme", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin, modifier = Modifier.weight(1f))
             Switch(
@@ -172,13 +242,7 @@ private fun TercihlerKarti(durum: UygulamaDurumu, onEtek: (Boolean) -> Unit, onR
             )
         }
         val palet = durum.rapor?.renk?.palet.orEmpty()
-        if (palet.isEmpty()) {
-            Text(
-                "Renk analizi yapınca paletindeki istemediğin renkleri buradan çıkarabilirsin.",
-                style = MaterialTheme.typography.bodySmall,
-                color = YumusakMetin
-            )
-        } else {
+        if (palet.isNotEmpty()) {
             Text("Kombinlerde istemediğim renkler", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 palet.forEach { r ->

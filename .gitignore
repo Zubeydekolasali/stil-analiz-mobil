@@ -16,3 +16,6 @@ __pycache__/
 
 # Yerel yardimci dosyalar
 .yerel/
+
+# Kotlin derleyici onbellegi
+.kotlin/

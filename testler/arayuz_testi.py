@@ -1,7 +1,8 @@
 # arayuz_testi.py - Emülatörde uçtan uca arayüz testi (adb + uiautomator)
 """
-Uygulamayı açar, Geçmiş sekmesine gider, profili elle düzeltir (Room'a kayıt düşer),
-QR stil kartını açar ve her adımda ekran görüntüsü alır.
+Uygulamayı açar; Profil ekranında profili elle düzenler (Room'a kayıt düşer), QR stil kartını açar,
+Öneriler (Günlük/Ofis/Gece, detay, kombinler), Analiz (ölçü) ve Keşfet (filtre, trend ayrıntısı)
+akışlarını dener ve her adımda ekran görüntüsü alır.
 Çalıştırma (Anaconda Prompt): python arayuz_testi.py
 Çıktı: testler/ekran_goruntuleri/ klasöründe PNG'ler ve testler/arayuz_testi_sonuc.txt
 """
@@ -77,46 +78,93 @@ def kontrol(ad, kosul):
     SONUC.append(f"{'GEÇTİ' if kosul else 'KALDI'}  {ad}")
 
 
-def main():
+def menu(metin, bekle=3):
+    """Alt menüdeki öğeye dokunur (aynı yazı sayfada da olabilir: en alttaki seçilir)."""
+    bitis = time.time() + 30
+    while time.time() < bitis:
+        adaylar = []
+        for n in dugumler():
+            if (n.get("text", "") or n.get("content-desc", "")) == metin:
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                adaylar.append(((x1 + x2) // 2, (y1 + y2) // 2))
+        if adaylar:
+            x, y = max(adaylar, key=lambda a: a[1])
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(bekle)
+            return True
+        time.sleep(1.5)
+    SONUC.append(f"BULUNAMADI (menü): '{metin}'")
+    raise RuntimeError(metin)
+
+
+def kaydir_bul(metin, tam=True, en_fazla=8):
+    """Öğe görünene kadar sayfayı aşağı kaydırır."""
+    for _ in range(en_fazla):
+        yer = bul(metin, tam)
+        if yer is not None:
+            return yer
+        kaydir(1)
+    return bul(metin, tam)
+
+
+def basa_don(kez=5):
+    for _ in range(kez):
+        adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+        time.sleep(0.6)
+
+
+def kaydir_dokun(metin, tam=True, bekle=1.5):
+    yer = kaydir_bul(metin, tam)
+    if yer is None:
+        SONUC.append(f"BULUNAMADI: '{metin}'")
+        raise RuntimeError(metin)
+    adb("shell", "input", "tap", str(yer[0]), str(yer[1]))
+    time.sleep(bekle)
+
+
+def ac():
     adb("shell", "am", "force-stop", "com.example.stilanaliz")
     adb("shell", "am", "start", "-n", "com.example.stilanaliz/.MainActivity")
     time.sleep(5)
-    ekran("1_tanitim")
-    # Yazılımsal grafikte ilk açılış yavaş olabilir: düğmeyi 90 sn bekle
     if bekle_bul("Hadi Başlayalım", sure=90) is None:
         raise RuntimeError("Hadi Başlayalım")
     dokun("Hadi Başlayalım", bekle=4)
-    ekran("2_ana_sayfa")
-    kontrol("Alt menüde Geçmiş sekmesi var", bekle_bul("Geçmiş") is not None)
-    dokun("Geçmiş", bekle=2)
-    ekran("3_gecmis")
-    kontrol("Geçmiş ekranı açıldı", bul("PROFİLİ ELLE DÜZELT") is not None)
 
-    # Profili elle düzelt: Vücut tipi ve renk mevsimi seç
-    dokun("Seç", bekle=1.2)
+
+def main():
+    ac()
+    ekran("1_ana_sayfa")
+    kontrol("Ana sayfada 'Analize Başla' var", bul("Analize Başla") is not None)
+    kontrol("Alt menü: Ana Sayfa / Analiz / Öneriler / Keşfet",
+            all(bul(m) is not None for m in ("Ana Sayfa", "Analiz", "Öneriler", "Keşfet")))
+    kontrol("Alt menüde eski Geçmiş sekmesi yok", bul("Geçmiş") is None)
+
+    # Profil: sağ üstteki profil simgesi
+    dokun("Profil", bekle=2)
+    ekran("2_profil")
+    kontrol("Profil & Stil Kartı açıldı", bul("Profil & Stil Kartı") is not None)
+    kontrol("Pro kartı var", bul("Premium'u Keşfet") is not None)
+
+    # Profili elle düzenle: vücut tipi ve renk mevsimi seç
+    kaydir_dokun("Seç", bekle=1.2)
     dokun("Kum Saati", bekle=1.2)
-    dokun("Seç", bekle=1.2)
+    kaydir_dokun("Seç", bekle=1.2)
     dokun("Kış", bekle=1.2)
-    dokun("Düzeltmeyi kaydet", bekle=3)
-    ekran("4_duzeltme_kaydedildi")
-    kaydir()
-    ekran("5_kayitlar")
-    kontrol("Room'a 'Elle düzeltme' kaydı düştü", bul("ELLE DÜZELTME", tam=False) is not None)
+    kaydir_dokun("Düzeltmeleri Kaydet", bekle=3)
+    ekran("3_duzeltme_kaydedildi")
+    kontrol("Room'a 'Elle düzeltme' kaydı düştü", kaydir_bul("ELLE DÜZELTME", tam=False) is not None)
     kontrol("Kayıt metni doğru", bul("Kum Saati · Kış", tam=False) is not None)
+    basa_don()
+    kontrol("Stil kartında 'Kış Mevsimi · Soğuk Alt Ton'", bul("Kış Mevsimi · Soğuk Alt Ton") is not None)
+    ekran("4_stil_karti")
 
     # Uygulamayı kapatıp aç: kayıt kalıcı mı? (veri tabanı testi)
-    adb("shell", "am", "force-stop", "com.example.stilanaliz")
-    adb("shell", "am", "start", "-n", "com.example.stilanaliz/.MainActivity")
-    time.sleep(5)
-    dokun("Hadi Başlayalım", bekle=2.5)
-    dokun("Geçmiş", bekle=2)
-    kaydir()
-    ekran("6_yeniden_acilinca")
-    kontrol("Uygulama kapanıp açılınca kayıt duruyor", bul("ELLE DÜZELTME", tam=False) is not None)
+    ac()
+    dokun("Profil", bekle=2)
+    kontrol("Uygulama kapanıp açılınca kayıt duruyor", kaydir_bul("ELLE DÜZELTME", tam=False) is not None)
+    ekran("5_yeniden_acilinca")
 
-    # QR stil kartı (profil yeniden açılışta boş olduğu için önce kaydı profile yükle)
-    # Emülatör saati gerçek saatten farklı olabildiği için listedeki ilk kayıt her zaman bizim
-    # kaydımız olmayabilir: "Kum Saati · Kış" yazan kartın kendi "Profile yükle" düğmesine basılır.
+    # Kaydı profile yükle ("Kum Saati · Kış" yazan kartın kendi düğmesi)
     kart = bul("Kum Saati · Kış", tam=False)
     dugmeler = []
     for n in dugumler():
@@ -130,49 +178,82 @@ def main():
         time.sleep(3)
     else:
         dokun("Profile yükle", bekle=3)
-    for _ in range(4):   # sayfanın başına dön (QR kartı en üstte)
-        adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
-        time.sleep(0.8)
-    dokun("QR stil kartı oluştur", bekle=4)
-    ekran("7_qr_karti")
+    basa_don()
+    dokun("QR Stil Kartı Oluştur", bekle=4)
+    ekran("6_qr_karti")
     kontrol("QR ekranı açıldı", bul("QR STİL KARTI") is not None)
     kontrol("QR metninde vücut tipi var", bul("Vücut tipi: Kum Saati", tam=False) is not None)
-    dokun("Geri dön", bekle=2)
-    kontrol("Geri dön ile uygulamaya dönüldü", bul("PROFİLİ ELLE DÜZELT") is not None)
-    ekran("8_geri")
+    dokun("Geri dön", bekle=3)
+    kontrol("Geri dön ile profile dönüldü", bekle_bul("Profil & Stil Kartı", sure=15) is not None)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")   # profilden ana sayfaya
+    time.sleep(2.5)
+    kontrol("Geri tuşuyla ana sayfaya dönüldü", bekle_bul("Analize Başla", sure=15) is not None)
 
-    # Ölçü formu: cinsiyet ve boy seçimi (profil kartı)
-    dokun("Vücut", bekle=2)
-    dokun("Ölçülerimle", bekle=2)
-    dokun("Erkek", bekle=2)
-    ekran("9_profil_karti")
-    kontrol("Profil kartında cinsiyet seçimi var", bul("PROFİLİN") is not None and bul("Belirtme") is not None)
-    for etiket, deger in (("Göğüs", "110"), ("Bel", "85"), ("Kalça", "98")):
-        dokun(etiket, bekle=1.2)
-        adb("shell", "input", "text", deger)
-        time.sleep(0.8)
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # klavyeyi kapat, sonraki alan görünsün
-        time.sleep(1.2)
-    kaydir(1)
-    dokun("Vücut Tipimi Hesapla", bekle=6)
-    ekran("10_erkek_olcu_sonucu")
-    kontrol("Erkek ölçüsünde erkek vücut tipi adı", bekle_bul("Üçgen (V)", tam=False, sure=20) is not None)
+    # Öneriler: look-first ekran (Günlük / Ofis / Gece)
+    menu("Öneriler", bekle=4)
+    ekran("7_oneriler")
+    kontrol("Öneriler: 'Günün Kombin & Makyaj Uyumu'", bekle_bul("Günün Kombin & Makyaj Uyumu", sure=15) is not None)
+    kontrol("Uyum puanı rozeti var", bul("Uyum Puanı", tam=False) is not None)
+    dokun("Gece", bekle=2)
+    ekran("8_oneriler_gece")
+    kaydir_dokun("Detayı", tam=False, bekle=3)
+    ekran("9_detay")
+    kontrol("Detay ekranı açıldı", bekle_bul("DETAYLI ANALİZ", tam=False, sure=10) is not None)
+    kontrol("Detayda 'Uygulamada Dene (Kamera)'", kaydir_bul("Uygulamada Dene (Kamera)") is not None)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    kaydir_dokun("Kombinleri Gör", bekle=3)
+    ekran("10_kombinler")
+    kontrol("Kombinler ekranı açıldı", bul("Kombin Önerileri") is not None)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
 
-    # Keşfet: trendler, görüntü işleme analizi ve mevsimime uyarla
-    dokun("Keşfet", bekle=6)
-    ekran("11_kesfet")
-    kontrol("Keşfet trendleri yüklendi", bekle_bul("Trendler ve rehber", sure=30) is not None)
-    kaydir(2)
-    kontrol("Trend kartında görüntü işleme analizi var", bekle_bul("GÖRÜNTÜ İŞLEME ANALİZİ", sure=10) is not None)
-    if dokun("Mevsimime uyarla", bekle=4, zorunlu=False):
-        ekran("12_uyarla")
-        kontrol("Mevsimime uyarla sonucu geldi", bekle_bul("uyum %", tam=False, sure=10) is not None)
+    # Analiz sekmesi: ölçüyle erkek vücut tipi
+    menu("Analiz", bekle=2)
+    dokun("Ölçülerimle", bekle=2)
+    dokun("Erkek", bekle=2)
+    ekran("11_analiz_olcu")
+    kontrol("Analiz sekmesinde Vücut/Renk seçimi var", bul("Vücut Analizi") is not None and bul("Renk Analizi") is not None)
+    for etiket, deger in (("Göğüs", "110"), ("Bel", "85"), ("Kalça", "98")):
+        kaydir_dokun(etiket, bekle=1.2)
+        adb("shell", "input", "text", deger)
+        time.sleep(0.8)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1.2)
+    kaydir_dokun("Vücut Tipimi Hesapla", bekle=6)
+    ekran("12_erkek_olcu_sonucu")
+    kontrol("Erkek ölçüsünde erkek vücut tipi adı", bekle_bul("Üçgen (V)", tam=False, sure=20) is not None)
+    kontrol("Sonuçta 'Önerilerimi gör' düğmesi", bul("Önerilerimi gör") is not None)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+
+    # Keşfet: kartlar, filtre çipleri, trend ayrıntısı
+    menu("Keşfet", bekle=6)
+    ekran("13_kesfet")
+    kontrol("Keşfet açıldı", bekle_bul("Sana özel stil, bakım ve gardırop rehberleri", sure=30) is not None)
+    kontrol("Erkek filtresinde kadın modülü yok", bul("Alt ton ve kontrasta göre makyaj ailesi") is None
+            and bul("Derin kırmızı") is None)
+    dokun("Trendler", bekle=2)
+    ekran("14_kesfet_trendler")
+    kaydir_dokun("Kobalt mavisi", bekle=4)
+    ekran("15_trend_detay")
+    kontrol("Trend ayrıntısında görüntü işleme analizi", bekle_bul("GÖRÜNTÜ İŞLEME ANALİZİ", sure=15) is not None)
+    if kaydir_bul("Mevsimime uyarla") is not None:
+        dokun("Mevsimime uyarla", bekle=4)
+        ekran("16_uyarla")
+        kontrol("Mevsimime uyarla sonucu geldi", kaydir_bul("uyum %", tam=False) is not None)
     else:
         kontrol("Mevsimime uyarla düğmesi bulundu", False)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    dokun("Trendler", bekle=1.5, zorunlu=False)   # kategori filtresini kaldır
+    dokun("Kadın", bekle=2)
+    ekran("17_kesfet_kadin")
+    kontrol("Kadın filtresinde erkek trendi yok", bul("Kobalt mavisi") is None and bul("Sakal ve yüz dengesi") is None)
+
     # Profili eski haline getir (sonraki testler ve demo için)
-    dokun("Vücut", bekle=2, zorunlu=False)
+    menu("Analiz", bekle=2)
+    basa_don()
     dokun("Belirtme", bekle=1, zorunlu=False)
 
 

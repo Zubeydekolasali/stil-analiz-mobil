@@ -56,4 +56,14 @@ class StilAnalizBirimTesti {
         assertEquals("Parlak", c.trendler[0].analiz?.kumasDokusu)
         assertEquals(listOf("a"), c.arsiv[0].trendler)
     }
+
+    @Test fun makyajTakiOkunur() {
+        val json = """{"vucut":null,"renk":null,"kombinler":[],"kilitli_kombin_sayisi":0,
+            "makyaj_taki":{"mevsim":"Kış","makyaj":[{"bolum":"Ruj","renkler":[{"ad":"Fuşya","hex":"#C21E62","rol":null}]}],
+            "fondoten":"Pembe alt ton","metal":"Gümüş","taslar":[{"ad":"Safir","hex":"#1F4AA8","rol":null}],"inci":"Beyaz",
+            "aksesuar":null,"notlar":["Kontrastın yüksek"]}}"""
+        val r = com.google.gson.Gson().fromJson(json, StilRaporu::class.java)
+        assertEquals("Fuşya", r.makyajTaki?.makyaj?.get(0)?.renkler?.get(0)?.ad)
+        assertEquals("Gümüş", r.makyajTaki?.metal)
+    }
 }
