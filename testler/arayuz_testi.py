@@ -132,6 +132,10 @@ def ac():
 
 
 def main():
+    adb("shell", "am", "force-stop", "com.example.stilanaliz")
+    adb("shell", "am", "start", "-n", "com.example.stilanaliz/.MainActivity")
+    kontrol("Açılışta uygulama adı 'Vibe'", bekle_bul("Vibe", sure=90) is not None)
+    ekran("0_acilis_vibe")
     ac()
     ekran("1_ana_sayfa")
     kontrol("Ana sayfada 'Analize Başla' var", bul("Analize Başla") is not None)
@@ -144,6 +148,23 @@ def main():
     ekran("2_profil")
     kontrol("Profil & Stil Kartı açıldı", bul("Profil & Stil Kartı") is not None)
     kontrol("Pro kartı var", bul("Premium'u Keşfet") is not None)
+
+    # Ücretsiz kullanıcıyı denemek için demo Premium'u kapat ve Premium ekranını kontrol et
+    dokun("Premium'u Keşfet", bekle=2)
+    if bul("Demo: Premium'u kapat") is None:
+        kaydir(2)
+    if bul("Demo: Premium'u kapat") is not None:      # Premium açıksa kapat (zaten kapalıysa geç)
+        dokun("Demo: Premium'u kapat", bekle=2)
+    basa_don()
+    ekran("2b_premium")
+    kontrol("Premium ekranında Ücretsiz ve Pro katmanları", bul("ÜCRETSİZ") is not None and bul("PRO") is not None)
+    kontrol("Henüz yapılmayan Pro özellikleri 'Yakında'", kaydir_bul("Yakında") is not None)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    # Geçmişi temizle (test her seferinde aynı başlasın)
+    if kaydir_bul("Tümünü sil") is not None:
+        dokun("Tümünü sil", bekle=2)
+    basa_don()
 
     # Profili elle düzenle: vücut tipi ve renk mevsimi seç
     kaydir_dokun("Seç", bekle=1.2)
@@ -196,6 +217,15 @@ def main():
     kontrol("Uyum puanı rozeti var", bul("Uyum Puanı", tam=False) is not None)
     dokun("Gece", bekle=2)
     ekran("8_oneriler_gece")
+    if bekle_bul("Deneme hakkını kullan", tam=False, sure=5) is not None:
+        kontrol("Gece Pro'da kilitli, ilk analiz deneme hakkı var", True)
+        dokun("Deneme hakkını kullan", tam=False, bekle=3)
+        kontrol("Deneme hakkıyla Gece görünümü açıldı", bekle_bul("Günün Kombin & Makyaj Uyumu", sure=10) is not None)
+    elif bul("Pro ile aç") is not None:
+        kontrol("Gece Pro kilidi gösteriliyor", True)
+    else:
+        kontrol("Gece daha önce deneme hakkıyla açılmış", bul("Günün Kombin & Makyaj Uyumu") is not None)
+    ekran("8b_gece_sonra")
     kaydir_dokun("Detayı", tam=False, bekle=3)
     ekran("9_detay")
     kontrol("Detay ekranı açıldı", bekle_bul("DETAYLI ANALİZ", tam=False, sure=10) is not None)
@@ -250,6 +280,20 @@ def main():
     dokun("Kadın", bekle=2)
     ekran("17_kesfet_kadin")
     kontrol("Kadın filtresinde erkek trendi yok", bul("Kobalt mavisi") is None and bul("Sakal ve yüz dengesi") is None)
+
+    # Rehber: her kuralın yanında örnek fotoğraf, dokununca büyür; tamamı Pro
+    kaydir_dokun("Alt ton ve kontrasta göre makyaj ailesi", bekle=4)
+    ekran("18_rehber_detay")
+    kontrol("Kadın rehberinde erkek aksesuar kartı yok", bul("AKSESUAR ÖNERİLERİN", tam=False) is None)
+    kontrol("Rehber kuralının yanında örnek fotoğraf", kaydir_bul("Alt ton örneği") is not None)
+    dokun("Alt ton örneği", bekle=2)
+    ekran("19_ornek_buyuk")
+    kontrol("Örnek fotoğraf dokununca büyüyor", bul("Alt ton örneği (büyük)") is not None)
+    dokun("Kapat", bekle=2)
+    kontrol("Rehberin tamamı Pro'da (vitrin açık)", kaydir_bul("Rehberin tamamı Pro'da") is not None)
+    ekran("20_rehber_kilit")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
 
     # Profili eski haline getir (sonraki testler ve demo için)
     menu("Analiz", bekle=2)

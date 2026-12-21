@@ -171,7 +171,8 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                 onDene = {
                                     analizTuru = 1
                                     git(Sekme.ANALIZ)
-                                }
+                                },
+                                onPremium = { premiumAcik = true }
                             )
                             ONERI_KOMBIN -> KombinlerEkrani(
                                 durum = durum,
@@ -191,7 +192,8 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                 durum = durum,
                                 onDetay = { oneriEkrani = ONERI_DETAY },
                                 onKombinler = { oneriEkrani = ONERI_KOMBIN },
-                                onAnalizeBasla = { git(Sekme.ANALIZ) }
+                                onAnalizeBasla = { git(Sekme.ANALIZ) },
+                                onPremium = { premiumAcik = true }
                             )
                         }
                         Sekme.KESFET -> KesfetEkrani(
@@ -201,7 +203,8 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                 analizTuru = 1
                                 git(Sekme.ANALIZ)
                             },
-                            onGeriAna = { sekme = Sekme.ANA }
+                            onGeriAna = { sekme = Sekme.ANA },
+                            onPremium = { premiumAcik = true }
                         )
                     }
                 }

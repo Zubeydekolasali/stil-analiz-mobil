@@ -454,3 +454,39 @@ fun BaglantiDurumu(baglanti: Boolean?, onTekrar: () -> Unit) {
         )
     }
 }
+
+
+// Pro kilidi: deneme hakkı varsa "kullan", yoksa Pro'ya yönlendirir (düz kilitli ekran yerine)
+@Composable
+fun ProKilidi(
+    baslik: String,
+    aciklama: String,
+    kredi: Int,
+    onDene: () -> Unit,
+    onPremium: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(modifier.fillMaxWidth(), shape = KartSekli, color = Kahve) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PRO", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+            Text(baslik, style = MaterialTheme.typography.titleMedium, color = Krem)
+            Text(aciklama, style = MaterialTheme.typography.bodySmall, color = Krem.copy(alpha = 0.8f))
+            if (kredi > 0) {
+                Button(
+                    onClick = onDene,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Karamel, contentColor = Kahve),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Deneme hakkını kullan ($kredi)") }
+                TextButton(onClick = onPremium, modifier = Modifier.fillMaxWidth()) { Text("Pro ile aç", color = Krem) }
+            } else {
+                Button(
+                    onClick = onPremium,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Karamel, contentColor = Kahve),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Pro ile aç") }
+            }
+        }
+    }
+}

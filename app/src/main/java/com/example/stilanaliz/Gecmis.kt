@@ -134,6 +134,10 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                         style = MaterialTheme.typography.bodySmall,
                         color = Krem.copy(alpha = 0.8f)
                     )
+                    if (!durum.premium && durum.denemeKredisi > 0) {
+                        Text("İlk analiz hediyesi: ${durum.denemeKredisi} Pro deneme hakkın var.",
+                            style = MaterialTheme.typography.labelLarge, color = Karamel)
+                    }
                     Button(
                         onClick = onPremium,
                         shape = RoundedCornerShape(50),
@@ -169,7 +173,8 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                 Text("Henüz kayıt yok. Yaptığın her analiz burada saklanır.",
                     style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
             }
-            kayitlar.forEach { k ->
+            // Ücretsiz: son kayıt görünür. Tüm geçmiş Pro'da
+            (if (durum.premium) kayitlar else kayitlar.take(1)).forEach { k ->
                 StilKarti {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -180,6 +185,14 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                         TextButton(onClick = { vm.kayitSil(k) }) { Text("Sil", color = Arduvaz) }
                     }
                     Text(k.ozet, style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
+                }
+            }
+            if (!durum.premium && kayitlar.size > 1) {
+                StilKarti(zemin = KaramelAcik) {
+                    Text("${kayitlar.size - 1} kayıt daha", style = MaterialTheme.typography.titleMedium, color = Kahve)
+                    Text("Tüm analiz geçmişi, ışık kalibrasyonu ve analizleri karşılaştırma Pro'da.",
+                        style = MaterialTheme.typography.bodySmall, color = KoyuMetin)
+                    IkincilButon("Pro ile aç", onClick = onPremium, modifier = Modifier.fillMaxWidth())
                 }
             }
             Spacer(Modifier.height(8.dp))

@@ -97,7 +97,8 @@ fun OnerilerEkrani(
     durum: UygulamaDurumu,
     onDetay: () -> Unit,
     onKombinler: () -> Unit,
-    onAnalizeBasla: () -> Unit
+    onAnalizeBasla: () -> Unit,
+    onPremium: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val g = durum.rapor?.gorunum
@@ -125,8 +126,28 @@ fun OnerilerEkrani(
             IkiliSecim(g.sekmeler.map { it.ad }, sekme) { sekme = it }
 
             val s = g.sekmeler[sekme]
-            // Günün Kombin & Makyaj Uyumu: önce görünüm, sonra ayrıntı
-            StilKarti {
+            // Ücretsiz: Günlük açık. Ofis / Gece Pro (ya da deneme hakkıyla açılır)
+            val anahtar = "senaryo_${s.anahtar}"
+            if (sekme > 0 && !durum.acik(anahtar)) {
+                Box {
+                    SunucuFotosu(s.foto, "${s.ad} görünümü", Modifier.fillMaxWidth().height(260.dp), 22.dp)
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Kahve.copy(alpha = 0.55f))
+                    )
+                    Text("${s.ad} görünümü", style = MaterialTheme.typography.headlineSmall, color = Krem,
+                        modifier = Modifier.align(Alignment.Center))
+                }
+                ProKilidi(
+                    baslik = "${s.ad} kombin ve makyaj detayları Pro'da",
+                    aciklama = "Ofis ve Gece senaryoları, etkinlik ve seyahat kombinleri ve sınırsız kombin Pro ile açılır.",
+                    kredi = durum.denemeKredisi,
+                    onDene = { vm.denemeKullan(anahtar) },
+                    onPremium = onPremium
+                )
+            } else StilKarti {
                 Text("Günün Kombin & Makyaj Uyumu", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
                 Box {
                     SunucuFotosu(s.foto, "${s.ad} görünümü", Modifier.fillMaxWidth().height(360.dp))
@@ -225,7 +246,7 @@ private fun BosOneriler(durum: UygulamaDurumu, onAnalizeBasla: () -> Unit) {
 
 private fun paylas(context: android.content.Context, durum: UygulamaDurumu, s: GorunumSekmesi) {
     val metin = buildString {
-        append("Stil Analiz sonucum\n")
+        append("Vibe stil analizi sonucum\n")
         durum.rapor?.vucut?.let { append("Vücut tipi: ${it.gorunenAd ?: it.ad}\n") }
         durum.mevsim?.let { append("Renk mevsimi: $it\n") }
         append("${s.ad} görünümü: ${s.kombin}\nMakyaj: ${s.makyaj}\nAksesuar: ${s.aksesuar}\nUyum puanı: %${s.uyum}")
@@ -249,7 +270,8 @@ fun MakyajDetayEkrani(
     vm: MainViewModel,
     durum: UygulamaDurumu,
     onGeri: () -> Unit,
-    onDene: () -> Unit
+    onDene: () -> Unit,
+    onPremium: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val g = durum.rapor?.gorunum ?: return
@@ -307,15 +329,25 @@ fun MakyajDetayEkrani(
                 Etiket("Kaçın: ${d.kacin.joinToString(", ")}", zemin = Color(0xFFF6E1DA), yazi = Color(0xFF7A2E1A))
             }
             Text("Görünüm seçenekleri", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
-            d.secenekler.forEach { s ->
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Krem, border = BorderStroke(1.dp, CizgiRengi)) {
+            d.secenekler.forEachIndexed { i, s ->
+                // İlk seçenek (Günlük) ücretsiz; diğerleri Pro
+                val kilitli = i > 0 && !durum.acik("senaryo_gece")
+                Surface(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .then(if (kilitli) Modifier.clickable(onClick = onPremium) else Modifier),
+                    shape = RoundedCornerShape(18.dp), color = Krem, border = BorderStroke(1.dp, CizgiRengi)
+                ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         SunucuFotosu(s.foto, s.ad, Modifier.size(72.dp), 14.dp)
                         Spacer(Modifier.width(14.dp))
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(s.ad, style = MaterialTheme.typography.titleSmall, color = KoyuMetin)
-                            Text(s.metin, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                            Text(if (kilitli) "Gece makyajı ve kontrast detayları Pro'da" else s.metin,
+                                style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
                         }
+                        if (kilitli) Etiket("Pro", zemin = Kahve, yazi = Krem)
                     }
                 }
             }

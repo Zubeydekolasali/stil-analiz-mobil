@@ -171,9 +171,15 @@ fun TanitimEkrani(onBasla: () -> Unit) {
             MankenIllustrasyonu(genislik = 250.dp)
             // Başlık ve alt açıklama çizimin hemen altında
             Text(
-                "STİL ANALİZ",
-                style = MaterialTheme.typography.displaySmall,
+                "Vibe",
+                style = MaterialTheme.typography.displayLarge,
                 color = Kahve,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "STİL ANALİZ",
+                style = MaterialTheme.typography.labelLarge,
+                color = Karamel,
                 letterSpacing = 6.sp,
                 textAlign = TextAlign.Center
             )

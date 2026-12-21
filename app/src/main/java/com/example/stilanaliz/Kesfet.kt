@@ -25,6 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.stilanaliz.ui.theme.*
 
 // Keşfet kartı: rehber modülü ya da defile trendi
@@ -44,7 +47,8 @@ private val KATEGORILER = listOf("Trend", "Makyaj", "Bakım", "Stil", "Aksesuar"
 // KEŞFET: 2 sütunlu kartlar ve filtre çipleri; ayrıntılar ayrı ekranda
 // ===================================================================
 @Composable
-fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> Unit, onGeriAna: () -> Unit = {}) {
+fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> Unit, onGeriAna: () -> Unit = {},
+                 onPremium: () -> Unit = {}) {
     LaunchedEffect(Unit) { vm.kesfetYukle() }
     var secili by rememberSaveable { mutableStateOf<String?>(null) }
     var eskiRehber by rememberSaveable { mutableStateOf(false) }
@@ -69,7 +73,7 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
         return
     }
     secili?.let { kimlik ->
-        KesfetDetayi(vm, durum, kimlik, onGeri = { secili = null }, onRenkAnalizi = onRenkAnalizi)
+        KesfetDetayi(vm, durum, kimlik, onGeri = { secili = null }, onRenkAnalizi = onRenkAnalizi, onPremium = onPremium)
         return
     }
 
@@ -133,7 +137,7 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
 
         // Sana özel makyaj ve takı (Makyaj / Aksesuar seçiliyken)
         if (kategori == "Makyaj" || kategori == "Aksesuar") {
-            val mt = durum.rapor?.makyajTaki
+            val mt = durum.rapor?.makyajTaki?.takeIf { kitle != "kadin" || it.makyaj != null }
             if (mt != null) {
                 MakyajTakiKarti(mt)
             } else {
@@ -256,7 +260,8 @@ private fun KesfetDetayi(
     durum: UygulamaDurumu,
     kimlik: String,
     onGeri: () -> Unit,
-    onRenkAnalizi: () -> Unit
+    onRenkAnalizi: () -> Unit,
+    onPremium: () -> Unit
 ) {
     val modul = durum.moduller?.moduller?.firstOrNull { "m:${it.kimlik}" == kimlik }
     val trend = durum.kesfet?.trendler?.firstOrNull { "t:${it.kimlik}" == kimlik }
@@ -275,14 +280,30 @@ private fun KesfetDetayi(
                     color = Karamel, letterSpacing = 1.sp)
                 Text(modul.baslik, style = MaterialTheme.typography.headlineSmall, color = KoyuMetin)
                 Text(modul.ozet, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
-                if (modul.kategori == "Makyaj" || modul.kimlik == "yaka-aksesuar") {
-                    durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
+                // Kişisel kart rehberin kitlesine uymalı: kadın rehberinde erkek aksesuar kartı gösterilmez
+                durum.rapor?.makyajTaki?.takeIf { modul.kategori == "Makyaj" || modul.kimlik == "yaka-aksesuar" }
+                    ?.takeIf { modul.cinsiyet != "kadin" || it.makyaj != null }
+                    ?.let { MakyajTakiKarti(it) }
+                // Ücretsiz: rehberin özeti ve ilk bölümü (vitrin). Tamamı Pro ya da deneme hakkıyla açılır
+                val anahtar = "rehber_${modul.kimlik}"
+                val tamami = durum.acik(anahtar)
+                modul.bolumler.forEachIndexed { i, b ->
+                    if (i == 0 || tamami) RehberBolumKarti(b)
                 }
-                modul.bolumler.forEach { b ->
-                    StilKarti {
-                        Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                        b.maddeler.forEach { NoktaliMadde(it) }
-                    }
+                if (!tamami && modul.bolumler.size > 1) {
+                    Text(
+                        "Bu rehberde ${modul.bolumler.size - 1} bölüm daha var: " +
+                            modul.bolumler.drop(1).joinToString(", ") { it.baslik },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = YumusakMetin
+                    )
+                    ProKilidi(
+                        baslik = "Rehberin tamamı Pro'da",
+                        aciklama = "Her kuralın örnek fotoğrafıyla birlikte bütün bölümler, PDF stil kitabı ve kişisel öneriler.",
+                        kredi = durum.denemeKredisi,
+                        onDene = { vm.denemeKullan(anahtar) },
+                        onPremium = onPremium
+                    )
                 }
                 if (modul.kategori == "Bakım") {
                     durum.moduller?.bilgiNotu?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = YumusakMetin) }
@@ -399,5 +420,55 @@ fun MakyajTakiKarti(m: MakyajTaki) {
             m.aksesuar.orEmpty().forEach { NoktaliMadde(it, KoyuMetin) }
         }
         m.notlar.forEach { NoktaliMadde(it) }
+    }
+}
+
+
+// Rehber bölümü: kuralların yanında örnek fotoğraf; küçük kareye dokununca büyür
+@Composable
+private fun RehberBolumKarti(b: RehberBolumu) {
+    var buyuk by remember { mutableStateOf(false) }
+    StilKarti {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+                b.maddeler.forEach { NoktaliMadde(it) }
+            }
+            if (b.foto != null) {
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    Modifier
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { buyuk = true }
+                        .semantics { contentDescription = "${b.baslik} örneği" }
+                ) {
+                    SunucuFotosu(b.foto, "${b.baslik} örneği", Modifier.fillMaxSize(), 14.dp)
+                    Text(
+                        "Örnek",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Kahve,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Krem.copy(alpha = 0.9f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+    if (buyuk && b.foto != null) {
+        Dialog(onDismissRequest = { buyuk = false }) {
+            Surface(shape = RoundedCornerShape(22.dp), color = Krem) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SunucuFotosu(b.foto, "${b.baslik} örneği (büyük)", Modifier.fillMaxWidth().height(420.dp), 16.dp)
+                    Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+                    b.maddeler.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
+                    TextButton(onClick = { buyuk = false }, modifier = Modifier.align(Alignment.End)) { Text("Kapat", color = Kahve) }
+                }
+            }
+        }
     }
 }

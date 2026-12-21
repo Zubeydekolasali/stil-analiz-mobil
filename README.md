@@ -1,4 +1,4 @@
-# Stil Analiz – Mobil Uygulama
+# Vibe – Stil Analiz Mobil Uygulaması
 
 Kullanıcının fotoğrafından ya da ölçülerinden vücut tipini, yüz fotoğrafından renk mevsimini bulan ve uygun kesim, renk ve kombin öneren Android uygulaması. Mobil Programlama dersi için hazırlanmıştır.
 
@@ -50,11 +50,27 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Kamera ve galeri; ön (selfie) ve arka kamera seçimi
 - Gerçek fotoğraflı kombin önerileri (kadın ve erkek) ve kişisel stil raporu
 - Öneriler: Günlük / Ofis / Gece sekmeli görünüm kartı (gerçek fotoğraf, makyaj, kombin, aksesuar, uyum puanı), palet, "Neden sana uyuyor?", makyaj & stil detayı ve kombinler; üstte paylaş ve kaydet simgeleri
+- Rehberlerde her kuralın yanında örnek fotoğraf; küçük kareye dokununca büyür
 - Keşfet: Hepsi / Kadın / Erkek ve kategori çipleri (Trendler, Makyaj, Bakım, Stil, Aksesuar, Gardırop), fotoğraflı kartlar; trend ayrıntısında görüntü işleme analizi ve "Mevsimime uyarla"; güncel moda haber başlıkları
 - Profil & Stil Kartı (ana sayfadaki profil simgesi): QR önizleme, tercihler, profili elle düzenleme, analiz geçmişi (Room)
 - Premium (demo): Ücretsiz ve Pro katmanları; henüz yapılmayan Pro özellikleri "Yakında" olarak işaretli
 - QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG olarak kaydedilir
 - Yükleniyor, başarılı ve hata durumları
+
+## Ücretsiz ve Pro
+
+| Ücretsiz | Pro |
+|---|---|
+| Temel renk ve vücut analizi (mevsim, alt ton, kontrast özeti) | Ofis ve Gece senaryoları, sınırsız kombin |
+| Özet renk paleti ve kaçınılacak 2-3 ana ton | Rehberlerin tamamı (her kuralın örnek fotoğrafıyla) |
+| 1 örnek kombin ve makyaj kartı (Günlük sekmesi) | Tüm analiz geçmişi |
+| Temel tercihler ve profili elle düzeltme | Sanal deneme (VTO) ve makyaj önizleme (yakında) |
+| Temel QR stil kartı | Etkinlik, seyahat ve kapsül gardırop planlayıcı (yakında) |
+| Keşfet rehberlerinin özeti ve ilk bölümü | Alışveriş ve muadil eşleştirme (yakında) |
+| | PDF Stil Kitabı ve kuaför/makyöz kartı (yakında) |
+| | Işık kalibrasyonu ve karşılaştırma (yakında) |
+
+İlk analizden sonra kullanıcıya 1 Pro deneme hakkı verilir: düz kilitli ekran yerine bir Pro içeriği (ör. Gece görünümü ya da bir rehberin tamamı) bir kez açıp dener, sonra Pro'ya yönlendirilir. Ödeme demo olarak simüle edilir.
 
 ## Çalıştırma
 

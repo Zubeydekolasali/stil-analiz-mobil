@@ -114,7 +114,7 @@ class QrStilKartiActivity : AppCompatActivity() {
 
 // QR'a yazılacak metin. Android'e bağlı olmadığı için birim testiyle denenir.
 fun stilKartiMetni(vucut: String?, mevsim: String?, renkler: String?): String = buildString {
-    append("STİL ANALİZ · Stil Kartı\n")
+    append("VIBE · Stil Kartı\n")
     append("Vücut tipi: ${vucut ?: "-"}\n")
     append("Renk mevsimi: ${mevsim ?: "-"}")
     if (!renkler.isNullOrBlank()) append("\nRenklerim: $renkler")

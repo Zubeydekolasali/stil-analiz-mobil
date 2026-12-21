@@ -27,8 +27,14 @@ import java.net.SocketTimeoutException
 enum class SonucTuru { VUCUT_FOTO, OLCU, RENK }
 
 // Uygulamanın tüm ekranlarının paylaştığı durum
+// Pro içerik bu kullanıcıya açık mı: Pro üyelik ya da deneme hakkıyla açılmış olmalı
+fun UygulamaDurumu.acik(anahtar: String): Boolean = premium || anahtar in acilanlar
+
 data class UygulamaDurumu(
     val premium: Boolean = false,
+    // İlk analizde verilen Pro deneme hakkı ve deneme hakkıyla açılan Pro içerikleri
+    val denemeKredisi: Int = 0,
+    val acilanlar: Set<String> = emptySet(),
     // Kullanıcı tercihleri (SharedPreferences'ta saklanır)
     val etekIstemiyor: Boolean = false,
     val kacinilanRenkler: Set<String> = emptySet(),
@@ -74,6 +80,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _durum = MutableStateFlow(
         UygulamaDurumu(
             premium = tercihler.getBoolean("premium", false),
+            denemeKredisi = tercihler.getInt("deneme_kredisi", 0),
+            acilanlar = tercihler.getStringSet("acilanlar", emptySet()).orEmpty().toSet(),
             etekIstemiyor = tercihler.getBoolean("etek_istemiyor", false),
             kacinilanRenkler = tercihler.getStringSet("kacinilan_renkler", emptySet()).orEmpty().toSet(),
             cinsiyet = tercihler.getString("cinsiyet", null),
@@ -358,9 +366,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     d.cinsiyet, d.boy?.toDouble(), d.renkSonuc?.kontrast)
             )
             guncelle { it.copy(rapor = rapor) }
+            ilkAnalizHediyesi()
         } catch (e: Exception) {
             guncelle { it.copy(hata = hataMesaji(e)) }
         }
+    }
+
+    // ---------------- Ücretsiz / Pro: ilk analizde 1 deneme hakkı ----------------
+    private fun ilkAnalizHediyesi() {
+        if (tercihler.getBoolean("kredi_verildi", false) || _durum.value.premium) return
+        tercihler.edit().putBoolean("kredi_verildi", true).putInt("deneme_kredisi", 1).apply()
+        guncelle { it.copy(denemeKredisi = 1, bilgi = "İlk analiz hediyesi: 1 Pro deneme hakkın var.") }
+    }
+
+    // Pro içeriği deneme hakkıyla açar (ör. "senaryo_gece", "rehber_makyaj-ailesi")
+    fun denemeKullan(anahtar: String) {
+        val d = _durum.value
+        if (d.denemeKredisi <= 0 || anahtar in d.acilanlar) return
+        val acilanlar = d.acilanlar + anahtar
+        tercihler.edit().putInt("deneme_kredisi", d.denemeKredisi - 1)
+            .putStringSet("acilanlar", HashSet(acilanlar)).apply()
+        guncelle { it.copy(denemeKredisi = d.denemeKredisi - 1, acilanlar = acilanlar,
+            bilgi = "Deneme hakkın kullanıldı. Devamı için Pro'yu keşfet.") }
     }
 
     fun rehberYukle(zorla: Boolean = false) {

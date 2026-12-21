@@ -565,28 +565,29 @@ fun PremiumEkrani(premium: Boolean, onSatinAl: () -> Unit, onIptal: () -> Unit, 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 SimgeDugme(Simge.KAPAT, "Kapat", onKapat, renk = Krem)
             }
-            Text("STİL ANALİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 4.sp)
+            Text("VIBE", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 4.sp)
             Text("Premium", style = MaterialTheme.typography.displaySmall, color = Krem)
             Text("Kişisel stilistin, her zaman yanında.", style = MaterialTheme.typography.bodyLarge, color = Krem.copy(alpha = 0.8f))
 
             Text("ÜCRETSİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 2.sp)
             listOf(
-                "Mevsim ve alt ton tespiti" to "Temel renk mevsimi ve soğuk / sıcak alt ton",
-                "Özet palet" to "Sana yakışan 8 renk ve kaçınılacaklar",
-                "Sınırlı kombin" to "Her durum için örnek görünümler",
-                "Temel tercihler" to "Etekli kombin ve istemediğin renkler"
+                "Temel renk ve vücut analizi" to "Mevsim, alt ton ve kontrast özeti",
+                "Özet renk paleti" to "Sana yakışan renkler ve kaçınılacak 2-3 ana ton",
+                "1 örnek kombin ve makyaj kartı" to "Günlük görünüm her zaman açık",
+                "Temel tercihler" to "Etekli kombin önerme gibi filtreler ve profili elle düzeltme",
+                "Temel QR stil kartı" to "Mevsim, vücut tipi ve renklerin tek QR'da",
+                "Keşfet rehberleri vitrini" to "Her rehberin özeti ve ilk bölümü"
             ).forEach { (b, a) -> PremiumMaddesi(b, a, yakinda = false, soluk = true) }
             Text("PRO", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 2.sp)
             listOf(
-                Triple("Sınırsız kişisel kombin", "Vücut tipine ve renklerine göre bütün kombinler", false),
-                Triple("Sanal renk drapajı", "Yüzünü paletindeki renklerle yan yana gör", false),
-                Triple("QR stil kartı", "Kuaförün ya da makyaj sanatçınla paylaş", false),
-                Triple("Analiz geçmişi", "Bütün analizlerin telefonda saklanır", false),
-                Triple("Benim Üzerimde Gör (sanal deneme)", "Kıyafetleri kendi fotoğrafında dene", true),
-                Triple("Alışveriş ve muadil eşleştirme", "Paletine uygun ürünleri bul", true),
-                Triple("Etkinlik ve kapsül gardırop planlayıcı", "Haftalık ve davet planları", true),
-                Triple("Gelişmiş PDF stil kitabı", "Kişisel renk kitabı ve detaylı rapor", true),
-                Triple("Işık kalibrasyonu", "Farklı ışıkta daha doğru renk ölçümü", true)
+                Triple("Tüm senaryolar ve sınırsız kombin", "Ofis ve Gece detayları, bütün kombin önerileri", false),
+                Triple("Rehberlerin tamamı", "Her kuralın örnek fotoğrafıyla bütün bölümler", false),
+                Triple("Tüm analiz geçmişi", "Bütün analizlerin ve kaydettiğin görünümler", false),
+                Triple("Sanal deneme (VTO) ve makyaj önizleme", "Kıyafet ve makyajı kendi fotoğrafında gör", true),
+                Triple("Etkinlik, seyahat ve kapsül gardırop planlayıcı", "Davet, iş seyahati ve haftalık planlar", true),
+                Triple("Alışveriş ve muadil eşleştirme", "Paletine göre ürün ve ton eşleştirme, fiyat-stok karşılaştırma, favori listeleri", true),
+                Triple("PDF Stil Kitabı ve kuaför/makyöz kartı", "Çıktıya hazır detaylı rapor, tek sayfa paylaşılabilir özet", true),
+                Triple("Işık kalibrasyonu ve karşılaştırma", "Farklı ışıkta doğru renk, analizleri yan yana karşılaştır", true)
             ).forEach { (b, a, y) -> PremiumMaddesi(b, a, yakinda = y, soluk = false) }
 
             Spacer(Modifier.height(4.dp))

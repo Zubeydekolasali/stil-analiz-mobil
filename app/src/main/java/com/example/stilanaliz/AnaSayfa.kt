@@ -53,7 +53,8 @@ fun AnaSayfa(
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = KaramelAcik) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Stil Analiz", style = MaterialTheme.typography.displaySmall, color = Kahve)
+                    Text("Vibe", style = MaterialTheme.typography.displaySmall, color = Kahve)
+                    Text("STİL ANALİZ", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 3.sp)
                     Text(
                         "Fotoğrafını çek; vücut tipini, renk mevsimini ve sana yakışan kombinleri gör.",
                         style = MaterialTheme.typography.bodyMedium,
