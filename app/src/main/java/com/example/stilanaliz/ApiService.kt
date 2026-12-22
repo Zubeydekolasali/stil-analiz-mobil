@@ -274,7 +274,15 @@ data class Haber(val kaynak: String, val baslik: String, val link: String, val t
 
 data class HaberCevabi(val haberler: List<Haber>, val hata: String?)
 
-data class RehberBolumu(val baslik: String, val maddeler: List<String>, val foto: String? = null)
+// Rehber maddesi: her maddenin kendi başlığı, açıklaması ve örnek görseli
+data class RehberOgesi(val baslik: String, val aciklama: String, val foto: String? = null)
+
+data class RehberBolumu(
+    val baslik: String,
+    val maddeler: List<String>,              // eski düz metin (geri uyumluluk)
+    val foto: String? = null,
+    val ogeler: List<RehberOgesi> = emptyList()
+)
 
 data class RehberModulu(
     val kimlik: String,

@@ -42,10 +42,12 @@ private data class KesfetKarti(
 
 private val KITLE_ADI = mapOf("kadin" to "KADIN", "erkek" to "ERKEK", "hepsi" to "HERKES")
 private val KATEGORILER = listOf("Trend", "Makyaj", "Bakım", "Stil", "Aksesuar", "Gardırop")
+private val KATEGORI_ADI = mapOf("Trend" to "Trendler", "Aksesuar" to "Takı & Aksesuar")
 
 // ===================================================================
 // KEŞFET: 2 sütunlu kartlar ve filtre çipleri; ayrıntılar ayrı ekranda
 // ===================================================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> Unit, onGeriAna: () -> Unit = {},
                  onPremium: () -> Unit = {}) {
@@ -78,19 +80,27 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
     }
 
     // Kartlar: rehber modülleri + trendler
-    val kartlar = buildList {
+    val tumKartlar = buildList {
         durum.moduller?.moduller?.forEach { m ->
             add(KesfetKarti("m:${m.kimlik}", m.kategori, m.cinsiyet, m.baslik, m.kisa ?: m.ozet, m.foto))
         }
         durum.kesfet?.trendler?.forEach { t ->
             add(KesfetKarti("t:${t.kimlik}", "Trend", t.cinsiyet, t.baslik, t.ozet, t.fotoUrl))
         }
-    }.filter { k ->
-        // Kadın seçilince kadın + herkese uygun rehberler; trendlerde yalnızca seçilen cinsiyet
-        val kitleUygun = kitle == "hepsi" || k.kitle == kitle || (k.kitle == "hepsi" && k.kategori != "Trend")
-        val kategoriUygun = kategori == null || k.kategori == kategori
-        val aramaUygun = arama.isBlank() || k.baslik.contains(arama, true) || k.kisa.contains(arama, true)
-        kitleUygun && kategoriUygun && aramaUygun
+    }
+    // 1) Kitle filtresi: Kadın seçilince kadın + herkese uygun rehberler; trendlerde yalnızca seçilen cinsiyet
+    val kitleKartlari = tumKartlar.filter { k ->
+        kitle == "hepsi" || k.kitle == kitle || (k.kitle == "hepsi" && k.kategori != "Trend")
+    }
+    // 2) Yalnızca bu kitlede içeriği olan kategori çipleri gösterilir: boş sekme olmaz
+    val kategoriSayilari = KATEGORILER.associateWith { k -> kitleKartlari.count { it.kategori == k } }.filterValues { it > 0 }
+    LaunchedEffect(kitle, kategoriSayilari.keys) {
+        if (kategori != null && kategori !in kategoriSayilari.keys) kategori = null
+    }
+    // 3) Kategori ve arama filtresi
+    val kartlar = kitleKartlari.filter { k ->
+        (kategori == null || k.kategori == kategori) &&
+            (arama.isBlank() || k.baslik.contains(arama, true) || k.kisa.contains(arama, true))
     }.sortedBy { if (kitle != "hepsi" && it.kitle == kitle) 0 else 1 }
 
     Column(
@@ -121,25 +131,35 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             )
         }
 
-        // Filtre çipleri: cinsiyet (tek seçim) + kategori (dokununca açılır / kapanır)
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // Filtre çipleri: cinsiyet (tek seçim) + kategori (dokununca açılır / kapanır).
+        // Alt satıra geçer: hiçbir sekme ekran dışında gizli kalmaz
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("hepsi" to "Hepsi", "kadin" to "Kadın", "erkek" to "Erkek").forEach { (d, ad) ->
                 FiltreCipi(ad, kitle == d) { kitle = d }
             }
             Spacer(Modifier.width(4.dp))
-            KATEGORILER.forEach { k ->
-                FiltreCipi(if (k == "Trend") "Trendler" else k, kategori == k) { kategori = if (kategori == k) null else k }
+            kategoriSayilari.forEach { (k, n) ->
+                FiltreCipi("${KATEGORI_ADI[k] ?: k} ($n)", kategori == k) { kategori = if (kategori == k) null else k }
             }
         }
 
-        // Sana özel makyaj ve takı (Makyaj / Aksesuar seçiliyken)
+        // Öne çıkan kısayol: vücut tipleri ve renk mevsimleri rehberi (filtrelerin hemen altında)
+        RehberKisayolu(onClick = { eskiRehber = true })
+
+        // Sana özel öneriler: Makyaj sekmesinde makyaj kartları, Takı & Aksesuar sekmesinde yalnızca takı / aksesuar
         if (kategori == "Makyaj" || kategori == "Aksesuar") {
             val mt = durum.rapor?.makyajTaki?.takeIf { kitle != "kadin" || it.makyaj != null }
-            if (mt != null) {
+            if (mt != null && kategori == "Makyaj" && mt.makyaj != null) {
                 MakyajTakiKarti(mt)
+            } else if (mt != null && kategori == "Aksesuar") {
+                BolumAltBasligi("Sana özel takı ve aksesuar")
+                Izgara(listOfNotNull(
+                    Triple(if (mt.makyaj != null) "Takı" else "Metal", mt.metal + (mt.inci?.let { " · İnci: $it" } ?: ""), mt.takiFoto),
+                    mt.aksesuar?.let { Triple("Aksesuar", it.joinToString(" · "), mt.aksesuarFoto) }
+                )) { (b, t, f), mod -> OneriKarti(b, t, f, mod, if (b == "Takı" || b == "Metal") mt.taslar else emptyList()) }
             } else {
                 StilKarti(zemin = KaramelAcik) {
                     Text("Makyaj ve takı önerilerin", style = MaterialTheme.typography.titleMedium, color = Kahve)
@@ -152,8 +172,8 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
 
         if (durum.moduller == null && durum.kesfet == null) {
             Text("Rehberler yükleniyor…", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
-        } else if (kartlar.isEmpty()) {
-            Text("Bu filtrede içerik yok.", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
+        } else if (kartlar.isEmpty() && arama.isNotBlank()) {
+            Text("\"$arama\" için sonuç yok.", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
         }
 
         // 2 sütunlu kartlar
@@ -194,9 +214,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
                 }
             }
         }
-        TextButton(onClick = { eskiRehber = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Vücut tipleri ve renk mevsimleri rehberi", color = Kahve)
-        }
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color(0xFFE9E2D9)) {
             Text(
                 "Yeni rehberler her hafta güncellenir" + (durum.kesfet?.let { " · Son güncelleme ${it.guncelleme}" } ?: ""),
@@ -207,6 +224,31 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             )
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+// Keşfet'in üstündeki öne çıkan rehber kısayolu
+@Composable
+private fun RehberKisayolu(onClick: () -> Unit) {
+    Surface(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = KaramelAcik
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            SunucuFotosu("kombin-foto/kum_saati_1.jpg", "Vücut tipleri rehberi", Modifier.size(64.dp), 14.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("REHBER", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 2.sp)
+                Text("Vücut Tipleri ve Renk Mevsimleri", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+                Text("5 vücut tipi, 4 renk mevsimi: neler yakışır, nelerden kaçınmalı", style = MaterialTheme.typography.bodySmall,
+                    color = YumusakMetin)
+            }
+            SimgeCiz(Simge.ILERI, Kahve, 22.dp)
+        }
     }
 }
 
@@ -277,7 +319,8 @@ private fun KesfetDetayi(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (modul != null) {
-                SunucuFotosu(modul.foto, modul.baslik, Modifier.fillMaxWidth().height(240.dp), 22.dp)
+                // Üst banner: kırpılmaz, tamamı görünür
+                TamFoto(modul.foto, modul.baslik, Modifier.fillMaxWidth().height(260.dp), 22.dp)
                 Text("${modul.kategori.uppercase()} · ${KITLE_ADI[modul.cinsiyet]}", style = MaterialTheme.typography.labelSmall,
                     color = Karamel, letterSpacing = 1.sp)
                 Text(modul.baslik, style = MaterialTheme.typography.headlineSmall, color = KoyuMetin)
@@ -312,7 +355,7 @@ private fun KesfetDetayi(
                 }
             }
             if (trend != null) {
-                SunucuFotosu(trend.fotoUrl, trend.baslik, Modifier.fillMaxWidth().height(380.dp), 22.dp)
+                TamFoto(trend.fotoUrl, trend.baslik, Modifier.fillMaxWidth().height(420.dp), 22.dp)
                 Text("TREND · ${KITLE_ADI[trend.cinsiyet]} · ${trend.sezon.uppercase()}", style = MaterialTheme.typography.labelSmall,
                     color = Karamel, letterSpacing = 1.sp)
                 Text(trend.baslik, style = MaterialTheme.typography.headlineSmall, color = KoyuMetin)
@@ -380,49 +423,19 @@ private fun NoktaliMadde(metin: String, renk: Color = YumusakMetin) {
     }
 }
 
-// Rehber bölümü: kuralların yanında örnek fotoğraf; küçük kareye dokununca büyür
+// Rehber bölümü: her madde kendi başlığı, açıklaması ve örnek görseliyle (görsele dokununca o maddenin fotoğrafı büyür)
 @Composable
 private fun RehberBolumKarti(b: RehberBolumu) {
-    var buyuk by remember { mutableStateOf(false) }
     StilKarti {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                b.maddeler.forEach { NoktaliMadde(it) }
-            }
-            if (b.foto != null) {
-                Spacer(Modifier.width(12.dp))
-                Box(
-                    Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { buyuk = true }
-                        .semantics { contentDescription = "${b.baslik} örneği" }
-                ) {
-                    SunucuFotosu(b.foto, "${b.baslik} örneği", Modifier.fillMaxSize(), 14.dp)
-                    Text(
-                        "Örnek",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Kahve,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Krem.copy(alpha = 0.9f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-        }
-    }
-    if (buyuk && b.foto != null) {
-        Dialog(onDismissRequest = { buyuk = false }) {
-            Surface(shape = RoundedCornerShape(22.dp), color = Krem) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SunucuFotosu(b.foto, "${b.baslik} örneği (büyük)", Modifier.fillMaxWidth().height(420.dp), 16.dp)
-                    Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                    b.maddeler.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
-                    TextButton(onClick = { buyuk = false }, modifier = Modifier.align(Alignment.End)) { Text("Kapat", color = Kahve) }
+        Text(b.baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+        val ogeler = b.ogeler.ifEmpty { b.maddeler.map { RehberOgesi(b.baslik, it, b.foto) } }
+        Izgara(ogeler) { o, mod ->
+            Row(mod, verticalAlignment = Alignment.Top) {
+                OrnekFoto(o.foto, o.baslik, o.aciklama, 76.dp)
+                if (o.foto != null) Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(o.baslik, style = MaterialTheme.typography.titleSmall, color = KoyuMetin, fontWeight = FontWeight.SemiBold)
+                    Text(o.aciklama, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
                 }
             }
         }

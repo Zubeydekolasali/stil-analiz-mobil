@@ -51,7 +51,9 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Kamera ve galeri; ön (selfie) ve arka kamera seçimi
 - Gerçek fotoğraflı kombin önerileri (kadın ve erkek) ve kişisel stil raporu
 - Öneriler: Günlük / Ofis / Gece sekmeli görünüm kartı (gerçek fotoğraf, makyaj, kombin, aksesuar, uyum puanı), palet, "Neden sana uyuyor?", makyaj & stil detayı ve kombinler; üstte paylaş ve kaydet simgeleri
-- Rehberlerde her kuralın yanında örnek fotoğraf; küçük kareye dokununca büyür
+- Rehber maddeleri: her maddenin kendi başlığı, açıklaması ve örnek görseli; dokununca o maddenin fotoğrafı kırpılmadan büyür
+- Banner ve büyük gösterimlerde görsel kırpılmaz (doğal en-boy oranı, boşluk bulanık arka planla dolar); kartlarda üstten hizalama
+- Keşfet filtreleri: yalnızca içeriği olan sekmeler sayılarıyla gösterilir; Vücut Tipleri ve Renk Mevsimleri kısayolu filtrelerin hemen altında
 - Renkler büyük daireler yerine yatay tek renk şeridi; altında Kaçın ve Metal rozetleri
 - Her önerinin yanında örnek fotoğraf: ruj, allık, far, göz kalemi, takı, alt ton, kontrast, vücut tipi (erkekte aksesuar ve bakım)
 - Tablet düzeni (600 dp ve üstü): sol navigasyon rayı (Ana Sayfa, Analiz, Öneriler, Keşfet), kartlar 2 sütun, Keşfet 3 sütun

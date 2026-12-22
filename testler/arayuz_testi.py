@@ -282,8 +282,16 @@ def main():
     kontrol("Keşfet açıldı", bekle_bul("Sana özel stil, bakım ve gardırop rehberleri", sure=30) is not None)
     kontrol("Erkek filtresinde kadın modülü yok", bul("Alt ton ve kontrasta göre makyaj ailesi") is None
             and bul("Derin kırmızı") is None)
-    dokun("Trendler", bekle=2)
+    kontrol("Erkek filtresinde boş Makyaj sekmesi yok", bul("Makyaj (", tam=False) is None)
+    kontrol("Rehber kısayolu filtrelerin altında", bul("Vücut Tipleri ve Renk Mevsimleri") is not None)
+    dokun("Vücut Tipleri ve Renk Mevsimleri", bekle=4)
+    kontrol("Kısayol vücut tipleri ve mevsimler rehberini açıyor", bekle_bul("Vücut tipleri ve mevsimler", sure=10) is not None)
+    ekran("13b_rehber_kisayol")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    dokun("Trendler", tam=False, bekle=2)
     ekran("14_kesfet_trendler")
+    kontrol("Trendler sekmesinde rehber kartı yok (gerçek filtre)", bul("Sakal ve yüz dengesi") is None)
     kaydir_dokun("Kobalt mavisi", bekle=4)
     ekran("15_trend_detay")
     kontrol("Trend ayrıntısında görüntü işleme analizi", bekle_bul("GÖRÜNTÜ İŞLEME ANALİZİ", sure=15) is not None)
@@ -295,19 +303,26 @@ def main():
         kontrol("Mevsimime uyarla düğmesi bulundu", False)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
-    dokun("Trendler", bekle=1.5, zorunlu=False)   # kategori filtresini kaldır
+    dokun("Trendler", tam=False, bekle=1.5, zorunlu=False)   # kategori filtresini kaldır
     dokun("Kadın", bekle=2)
     ekran("17_kesfet_kadin")
     kontrol("Kadın filtresinde erkek trendi yok", bul("Kobalt mavisi") is None and bul("Sakal ve yüz dengesi") is None)
+    dokun("Makyaj (", tam=False, bekle=2)
+    ekran("17b_kesfet_makyaj")
+    kontrol("Makyaj sekmesi yalnızca makyaj rehberlerini gösteriyor",
+            kaydir_bul("Alt ton ve kontrasta göre makyaj ailesi") is not None and bul("Kapsül gardırop mantığı") is None)
+    basa_don()
+    dokun("Makyaj (", tam=False, bekle=1.5)       # filtreyi kaldır
 
     # Rehber: her kuralın yanında örnek fotoğraf, dokununca büyür; tamamı Pro
     kaydir_dokun("Alt ton ve kontrasta göre makyaj ailesi", bekle=4)
     ekran("18_rehber_detay")
     kontrol("Kadın rehberinde erkek aksesuar kartı yok", bul("AKSESUAR ÖNERİLERİN", tam=False) is None)
-    kontrol("Rehber kuralının yanında örnek fotoğraf", kaydir_bul("Alt ton örneği") is not None)
-    dokun("Alt ton örneği", bekle=2)
+    kontrol("Her maddenin kendi görseli (Sıcak / Soğuk / Nötr ayrı)", kaydir_bul("Sıcak örneği") is not None
+            and bul("Soğuk örneği") is not None and bul("Nötr örneği") is not None)
+    dokun("Soğuk örneği", bekle=2)
     ekran("19_ornek_buyuk")
-    kontrol("Örnek fotoğraf dokununca büyüyor", bul("Alt ton örneği (büyük)") is not None)
+    kontrol("Madde görseli dokununca o maddenin fotoğrafı büyüyor", bul("Soğuk örneği (büyük)") is not None)
     dokun("Kapat", bekle=2)
     kontrol("Rehberin tamamı Pro'da (vitrin açık)", kaydir_bul("Rehberin tamamı Pro'da") is not None)
     ekran("20_rehber_kilit")

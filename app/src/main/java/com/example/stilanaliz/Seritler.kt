@@ -1,6 +1,10 @@
 package com.example.stilanaliz
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,6 +139,48 @@ fun KacinMetalRozetleri(kacin: List<String>, metal: String?) {
 }
 
 // ===================================================================
+// TAM FOTOĞRAF: kırpmadan, doğal en-boy oranıyla gösterir. Kutuda kalan boşluk aynı
+// fotoğrafın yumuşatılmış (bulanık) ve soluk bir kopyasıyla doldurulur.
+// ===================================================================
+@Composable
+fun TamFoto(yol: String?, aciklama: String, modifier: Modifier, yuvarlak: Dp = 18.dp) {
+    val foto = kombinFotosu(yol)
+    Box(modifier.clip(RoundedCornerShape(yuvarlak)).background(Color(0xFFEDE6DD)), contentAlignment = Alignment.Center) {
+        if (foto != null) {
+            val bmp = foto.asImageBitmap()
+            Image(bmp, null, contentScale = ContentScale.Crop, alpha = 0.45f,
+                modifier = Modifier.matchParentSize().blur(24.dp))
+            Image(bmp, aciklama, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+// Büyük gösterim (modal): fotoğraf ekrana tam sığar, en-boy oranı korunur, hiçbir yeri kesilmez
+@Composable
+fun BuyukFotoPenceresi(yol: String, baslik: String, aciklama: String?, onKapat: () -> Unit) {
+    val foto = kombinFotosu(yol)
+    val oran = foto?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 0.8f
+    Dialog(onDismissRequest = onKapat) {
+        Surface(shape = RoundedCornerShape(22.dp), color = Krem) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 520.dp)
+                        .aspectRatio(oran, matchHeightConstraintsFirst = true)
+                        .align(Alignment.CenterHorizontally)
+                ) {
+                    TamFoto(yol, "$baslik örneği (büyük)", Modifier.fillMaxSize(), 16.dp)
+                }
+                Text(baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
+                aciklama?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
+                TextButton(onClick = onKapat, modifier = Modifier.align(Alignment.End)) { Text("Kapat", color = Kahve) }
+            }
+        }
+    }
+}
+
+// ===================================================================
 // ÖRNEK FOTOĞRAF: küçük kare; dokununca büyür
 // ===================================================================
 @Composable
@@ -150,18 +196,7 @@ fun OrnekFoto(yol: String?, baslik: String, aciklama: String? = null, boyut: Dp 
     ) {
         SunucuFotosu(yol, "$baslik örneği", Modifier.fillMaxSize(), 12.dp)
     }
-    if (buyuk) {
-        Dialog(onDismissRequest = { buyuk = false }) {
-            Surface(shape = RoundedCornerShape(22.dp), color = Krem) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SunucuFotosu(yol, "$baslik örneği (büyük)", Modifier.fillMaxWidth().height(420.dp), 16.dp)
-                    Text(baslik, style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                    aciklama?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
-                    TextButton(onClick = { buyuk = false }, modifier = Modifier.align(Alignment.End)) { Text("Kapat", color = Kahve) }
-                }
-            }
-        }
-    }
+    if (buyuk) BuyukFotoPenceresi(yol, baslik, aciklama) { buyuk = false }
 }
 
 // Öneri kartı: solda örnek fotoğraf, sağda başlık, metin ve isteğe bağlı ince renk şeridi
