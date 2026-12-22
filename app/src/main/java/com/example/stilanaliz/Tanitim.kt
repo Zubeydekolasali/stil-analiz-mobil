@@ -97,9 +97,9 @@ fun MankenIllustrasyonu(modifier: Modifier = Modifier, genislik: Dp = 280.dp) {
         // Ölçü çizgileri ve etiketleri
         val kesikli = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
         listOf(
-            Triple("OMUZ", 0.22f, 0.16f to 0.84f),
+            Triple("OMUZ", 0.22f, 0.20f to 0.76f),
             Triple("BEL", 0.50f, 0.26f to 0.74f),
-            Triple("KALÇA", 0.66f, 0.16f to 0.84f)
+            Triple("KALÇA", 0.66f, 0.20f to 0.76f)
         ).forEach { (ad, yOran, aralik) ->
             val yy = yOran * h
             drawLine(
@@ -153,6 +153,27 @@ private fun OzellikKarti(simge: String, baslik: String, aciklama: String) {
 
 @Composable
 fun TanitimEkrani(onBasla: () -> Unit) {
+    // Tablette (yatay, geniş ekran) çizim solda, yazılar ve düğme sağda: düğme kaydırmadan görünür
+    if (LocalTablet.current) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .background(Bej)
+                .systemBarsPadding()
+                .padding(horizontal = 40.dp, vertical = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(40.dp)
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { MankenIllustrasyonu(genislik = 300.dp) }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) { TanitimIcerigi(onBasla, ortala = false) }
+        }
+        return
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -169,37 +190,45 @@ fun TanitimEkrani(onBasla: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             // Ortada manken + renk noktaları
             MankenIllustrasyonu(genislik = 250.dp)
-            // Başlık ve alt açıklama çizimin hemen altında
-            Text(
-                "Vibe",
-                style = MaterialTheme.typography.displayLarge,
-                color = Kahve,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "STİL ANALİZ",
-                style = MaterialTheme.typography.labelLarge,
-                color = Karamel,
-                letterSpacing = 6.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Vücut tipini ve sana yakışan renkleri keşfet.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = YumusakMetin,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(26.dp))
-            // Özellik kartları
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OzellikKarti("◎", "Vücut Tipi Analizi", "Fotoğrafınla ya da ölçülerinle")
-                OzellikKarti("◐", "Renk Analizi", "Ten, saç ve göz rengine göre mevsimin")
-                OzellikKarti("◆", "Kişisel Kombinler", "Sana yakışan kesimler ve renkler")
-            }
-            Spacer(Modifier.height(28.dp))
-            AnaButon("Hadi Başlayalım", onClick = onBasla)
-            Spacer(Modifier.height(8.dp))
+            TanitimIcerigi(onBasla, ortala = true)
         }
     }
+}
+
+@Composable
+private fun ColumnScope.TanitimIcerigi(onBasla: () -> Unit, ortala: Boolean) {
+    val hiza = if (ortala) TextAlign.Center else TextAlign.Start
+    val yatay = if (ortala) Alignment.CenterHorizontally else Alignment.Start
+    Text(
+        "Vibe",
+        style = MaterialTheme.typography.displayLarge,
+        color = Kahve,
+        textAlign = hiza,
+        modifier = Modifier.align(yatay)
+    )
+    Text(
+        "STİL ANALİZ",
+        style = MaterialTheme.typography.labelLarge,
+        color = Karamel,
+        letterSpacing = 6.sp,
+        textAlign = hiza,
+        modifier = Modifier.align(yatay)
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        "Vücut tipini ve sana yakışan renkleri keşfet.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = YumusakMetin,
+        textAlign = hiza,
+        modifier = Modifier.align(yatay)
+    )
+    Spacer(Modifier.height(if (ortala) 26.dp else 12.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OzellikKarti("◎", "Vücut Tipi Analizi", "Fotoğrafınla ya da ölçülerinle")
+        OzellikKarti("◐", "Renk Analizi", "Ten, saç ve göz rengine göre mevsimin")
+        OzellikKarti("◆", "Kişisel Kombinler", "Sana yakışan kesimler ve renkler")
+    }
+    Spacer(Modifier.height(if (ortala) 28.dp else 16.dp))
+    AnaButon("Hadi Başlayalım", onClick = onBasla)
+    Spacer(Modifier.height(8.dp))
 }

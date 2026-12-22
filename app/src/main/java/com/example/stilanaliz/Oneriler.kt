@@ -212,8 +212,10 @@ private fun GorunumKarti(durum: UygulamaDurumu, g: GorunumBilgisi, s: GorunumSek
                         ad,
                         style = MaterialTheme.typography.labelLarge,
                         color = Kahve,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier
-                            .width(86.dp)
+                            .width(96.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(KaramelAcik)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
