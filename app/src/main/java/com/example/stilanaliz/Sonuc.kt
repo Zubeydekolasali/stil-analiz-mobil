@@ -78,18 +78,10 @@ fun SonucEkrani(
             durum.rapor?.boy?.let { BoyOnerileriKarti(it.boyGrubu, it.boy.toInt(), it.boyOnerileri) }
             durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
 
-            StilKarti(zemin = KaramelAcik) {
-                Text("BU SEZONUN TRENDLERİ", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 2.sp)
-                Text(
-                    "Defile trendlerini gör ve 'Mevsimime uyarla' ile renklerini kendi paletine çevir.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KoyuMetin
-                )
-                IkincilButon("Keşfet'e git", onClick = onKesfet, modifier = Modifier.fillMaxWidth())
+            // Alt kısım sade: tek bağlantı (geri dönüş üstteki ok ile)
+            TextButton(onClick = onKesfet, modifier = Modifier.fillMaxWidth()) {
+                Text("Bu sezonun trendlerini Keşfet'te gör", color = Kahve)
             }
-
-            Spacer(Modifier.height(8.dp))
-            AnaButon("Ana sayfaya dön", onClick = onKapat)
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -143,31 +135,12 @@ private fun OlcuSonucu(durum: UygulamaDurumu) {
 
 // ---------------- Renk analizi ----------------
 @Composable
-private fun OzellikSutunu(baslik: String, hex: String?, ad: String, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (hex != null) {
-            RenkNoktasi(hex, 52.dp)
-        } else {
-            Box(
-                Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFE6DDD2))
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(baslik.buyukHarf(), style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 1.sp)
-        Text(ad, style = MaterialTheme.typography.bodySmall, color = KoyuMetin, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
 private fun DrapajHucresi(yuz: Bitmap, ad: String, hex: String, yakisiyor: Boolean, modifier: Modifier) {
     Column(modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .size(96.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(16.dp))
                 .background(hexRenk(hex)),
             contentAlignment = Alignment.BottomCenter
         ) {
@@ -217,21 +190,17 @@ private fun RenkSonucu(durum: UygulamaDurumu, onPremium: () -> Unit) {
         Text("ÖZELLİKLERİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
         val sac = sonuc.sac
         val goz = sonuc.goz
-        Row(Modifier.fillMaxWidth()) {
-            OzellikSutunu("Ten", sonuc.cilt?.renkHex, sonuc.cilt?.tenTonu ?: "-", Modifier.weight(1f))
-            OzellikSutunu(
-                "Saç",
-                if (sac != null && sac.bulundu) sac.renkHex else null,
-                if (sac != null && sac.bulundu) sac.renkAdi ?: "-" else "Görünmüyor",
-                Modifier.weight(1f)
-            )
-            OzellikSutunu(
-                "Göz",
-                if (goz != null && goz.bulundu) goz.renkHex else null,
-                if (goz != null && goz.bulundu) goz.renkAdi ?: "-" else "Görünmüyor",
-                Modifier.weight(1f)
-            )
-        }
+        // Ten, saç ve göz renkleri tek yatay şeritte (ölçülemeyen parça gri gösterilir)
+        RenkSeridi(
+            listOf(
+                RenkOrnegi("Ten: ${sonuc.cilt?.tenTonu ?: "-"}", sonuc.cilt?.renkHex ?: "#E6DDD2", null),
+                RenkOrnegi("Saç: " + (if (sac != null && sac.bulundu) sac.renkAdi ?: "-" else "görünmüyor"),
+                    if (sac != null && sac.bulundu) sac.renkHex ?: "#E6DDD2" else "#E6DDD2", null),
+                RenkOrnegi("Göz: " + (if (goz != null && goz.bulundu) goz.renkAdi ?: "-" else "görünmüyor"),
+                    if (goz != null && goz.bulundu) goz.renkHex ?: "#E6DDD2" else "#E6DDD2", null)
+            ),
+            yukseklik = 32.dp
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Etiket("Alt ton: ${sonuc.cilt?.altTon ?: "-"}")
             Etiket("Kontrast: ${sonuc.kontrast ?: "-"}")

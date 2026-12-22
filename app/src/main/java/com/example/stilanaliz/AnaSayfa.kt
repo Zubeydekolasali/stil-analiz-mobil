@@ -37,7 +37,8 @@ fun AnaSayfa(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Tablette profil ve karşılama sol raydadır
+        if (!LocalTablet.current) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("HOŞ GELDİNİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 3.sp,
                 modifier = Modifier.weight(1f))
             Box(

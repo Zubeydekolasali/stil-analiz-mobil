@@ -26,6 +26,7 @@ app/src/main/java/com/example/stilanaliz/
 ├── AnaSayfa.kt              Karşılama, 3 adımlı akış, Analize Başla
 ├── Oneriler.kt              Öneriler (Günlük / Ofis / Gece), makyaj & stil detayı, kombinler
 ├── Simgeler.kt              Canvas ile çizilen menü ve üst çubuk simgeleri
+├── Seritler.kt              Renk şeridi, Kaçın/Metal rozetleri, dokununca büyüyen örnek fotoğraf, tablet ızgarası
 ├── MainViewModel.kt         Durum yönetimi (StateFlow) ve sunucu çağrıları
 ├── ApiService.kt            Retrofit arayüzü ve veri sınıfları
 ├── Tanitim.kt               Tanıtım ekranı
@@ -51,6 +52,9 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Gerçek fotoğraflı kombin önerileri (kadın ve erkek) ve kişisel stil raporu
 - Öneriler: Günlük / Ofis / Gece sekmeli görünüm kartı (gerçek fotoğraf, makyaj, kombin, aksesuar, uyum puanı), palet, "Neden sana uyuyor?", makyaj & stil detayı ve kombinler; üstte paylaş ve kaydet simgeleri
 - Rehberlerde her kuralın yanında örnek fotoğraf; küçük kareye dokununca büyür
+- Renkler büyük daireler yerine yatay tek renk şeridi; altında Kaçın ve Metal rozetleri
+- Her önerinin yanında örnek fotoğraf: ruj, allık, far, göz kalemi, takı, alt ton, kontrast, vücut tipi (erkekte aksesuar ve bakım)
+- Tablet düzeni (600 dp ve üstü): sol navigasyon rayı (Ana Sayfa, Analiz, Öneriler, Keşfet), kartlar 2 sütun, Keşfet 3 sütun
 - Keşfet: Hepsi / Kadın / Erkek ve kategori çipleri (Trendler, Makyaj, Bakım, Stil, Aksesuar, Gardırop), fotoğraflı kartlar; trend ayrıntısında görüntü işleme analizi ve "Mevsimime uyarla"; güncel moda haber başlıkları
 - Profil & Stil Kartı (ana sayfadaki profil simgesi): QR önizleme, tercihler, profili elle düzenleme, analiz geçmişi (Room)
 - Premium (demo): Ücretsiz ve Pro katmanları; henüz yapılmayan Pro özellikleri "Yakında" olarak işaretli
@@ -83,3 +87,4 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Birim testleri: Android Studio'da `app/src/test` klasörü ya da `gradlew testDebugUnitTest`
 - Emülatörde uçtan uca testler: `testler\emulator_test.bat` (arayüz), `testler\kamera_testi.bat` (kamera)
 - Hepsi bir arada (iki proje): `testler\tam_test.bat`
+- Tablet takılıyken testler yalnızca emülatörde çalışır; `testler\tablet_goruntu.bat` uygulamayı tablete kurup ekran görüntüsü alır

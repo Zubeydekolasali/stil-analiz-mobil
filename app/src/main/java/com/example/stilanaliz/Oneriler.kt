@@ -147,57 +147,18 @@ fun OnerilerEkrani(
                     onDene = { vm.denemeKullan(anahtar) },
                     onPremium = onPremium
                 )
-            } else StilKarti {
-                Text("Günün Kombin & Makyaj Uyumu", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
-                Box {
-                    SunucuFotosu(s.foto, "${s.ad} görünümü", Modifier.fillMaxWidth().height(360.dp))
-                    Text(
-                        "Uyum Puanı: %${s.uyum} · ${g.mevsim} Paleti",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Kahve,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(12.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Krem.copy(alpha = 0.92f))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-                listOf("Makyaj" to s.makyaj, "Kombin" to s.kombin, "Aksesuar" to s.aksesuar, "Görünüm" to s.gorunum)
-                    .forEachIndexed { i, (ad, metin) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(hexRenk(s.renkler.getOrElse(i) { s.renkler.last() }))
-                                    .border(1.dp, CizgiRengi, CircleShape)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(ad, style = MaterialTheme.typography.titleSmall, color = Karamel, modifier = Modifier.width(80.dp))
-                            Text(metin, style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
-                        }
-                    }
-            }
+            } else GorunumKarti(durum, g, s)
 
-            // Renk paleti
-            Text("Renk paletin", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                g.palet.forEach { r ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-                        RenkNoktasi(r.hex, 44.dp)
-                        Text(r.ad, style = MaterialTheme.typography.labelSmall, color = YumusakMetin, textAlign = TextAlign.Center)
-                    }
-                }
-            }
-
-            // Neden sana uyuyor?
+            // Renk paleti: yatay şerit + Kaçın / Metal rozetleri
             StilKarti {
-                Text("Neden sana uyuyor?", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                Text(g.neden, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
-                Text("Metal: ${g.metal}  ·  Kaçın: ${g.kacin.joinToString(", ")}",
-                    style = MaterialTheme.typography.labelLarge, color = Kahve)
+                Text("Renk Paletin · ${g.mevsim}", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
+                Text(g.neden, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                RenkSeridi(g.palet)
+                KacinMetalRozetleri(g.kacin, g.metal)
             }
+
+            // Makyaj (erkekte aksesuar ve bakım), takı, alt ton ve kontrast: her önerinin yanında örnek fotoğraf
+            durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
 
             OutlinedButton(
                 onClick = onDetay,
@@ -217,6 +178,62 @@ fun OnerilerEkrani(
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+// Günün Kombin & Makyaj Uyumu kartı: telefonda fotoğraf üstte, tablette solda
+@Composable
+private fun GorunumKarti(durum: UygulamaDurumu, g: GorunumBilgisi, s: GorunumSekmesi) {
+    val tablet = LocalTablet.current
+    val vucut = durum.rapor?.vucut?.let { it.gorunenAd ?: it.ad }
+    val foto: @Composable (Modifier) -> Unit = { mod ->
+        Box(mod) {
+            SunucuFotosu(s.foto, "${s.ad} görünümü", Modifier.fillMaxSize())
+            Text(
+                "Uyum Puanı: %${s.uyum}",
+                style = MaterialTheme.typography.labelLarge,
+                color = Kahve,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Krem.copy(alpha = 0.92f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+    val satirlar: @Composable ColumnScope.() -> Unit = {
+        Text("Günün Kombin & Makyaj Uyumu", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
+        listOf("Makyaj" to s.makyaj, "Kombin" to s.kombin, "Aksesuar" to s.aksesuar, "Görünüm" to s.gorunum)
+            .forEach { (ad, metin) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        ad,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Kahve,
+                        modifier = Modifier
+                            .width(86.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(KaramelAcik)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(metin, style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
+                }
+            }
+        RenkSeridi(s.renkler.map { RenkOrnegi("", it, null) }, adlar = false, yukseklik = 10.dp)
+        Etiket(listOfNotNull("${g.mevsim} Mevsimi", vucut).joinToString(" · "))
+    }
+    StilKarti {
+        if (tablet) {
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                foto(Modifier.width(240.dp).height(300.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), content = satirlar)
+            }
+        } else {
+            foto(Modifier.fillMaxWidth().height(360.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = satirlar)
         }
     }
 }
@@ -314,9 +331,14 @@ fun MakyajDetayEkrani(
                             color = Krem,
                             border = BorderStroke(1.dp, CizgiRengi)
                         ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(n.ad, style = MaterialTheme.typography.titleSmall, color = KoyuMetin)
-                                Text(n.metin, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val f = noktaFotosu(n.ad, durum.rapor?.makyajTaki)
+                                OrnekFoto(f, n.ad, n.metin, 52.dp)
+                                if (f != null) Spacer(Modifier.width(10.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(n.ad, style = MaterialTheme.typography.titleSmall, color = KoyuMetin)
+                                    Text(n.metin, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
+                                }
                             }
                         }
                     }
@@ -392,5 +414,22 @@ fun KombinlerEkrani(
             durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+
+// Detay notlarının örnek fotoğrafı (Dudak -> ruj, Gözler -> far, Takı -> metal tonuna göre takı...)
+private fun noktaFotosu(ad: String, m: MakyajTaki?): String? {
+    if (m == null) return null
+    val bolum = { b: String -> m.makyaj?.firstOrNull { it.bolum == b }?.foto }
+    return when {
+        ad.startsWith("Dudak") -> bolum("Ruj")
+        ad.startsWith("Göz") && !ad.startsWith("Gözlük") -> bolum("Far")
+        ad.startsWith("Takı") -> m.takiFoto
+        ad.startsWith("Ten") -> m.altTon?.foto
+        ad.startsWith("Yüz") || ad.contains("Sakal") -> m.bakimFoto
+        ad.startsWith("Saat") || ad.contains("Metal") -> m.aksesuarFoto
+        ad.startsWith("Gözlük") -> "rehber-foto/ornek/cerceve-oranlari_2.jpg"
+        else -> null
     }
 }

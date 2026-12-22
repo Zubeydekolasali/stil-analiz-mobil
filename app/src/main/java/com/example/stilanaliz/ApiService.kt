@@ -96,7 +96,8 @@ data class VucutBilgisi(
     val tanim: String?,
     val hedef: String?,
     val yakisanlar: Map<String, List<String>>?,
-    val kacin: List<String>?
+    val kacin: List<String>?,
+    val foto: String? = null     // vücut tipine uygun örnek kombin fotoğrafı
 )
 
 data class MevsimBilgisi(
@@ -174,7 +175,10 @@ data class GorunumBilgisi(
 )
 
 // Renk mevsimine göre makyaj ve takı (erkekte aksesuar) önerileri
-data class MakyajBolumu(val bolum: String, val renkler: List<RenkOrnegi>)
+data class MakyajBolumu(val bolum: String, val renkler: List<RenkOrnegi>, val foto: String? = null)
+
+// Alt ton / kontrast kartı: ad, açıklama ve örnek fotoğraf
+data class OrnekNot(val ad: String, val metin: String, val foto: String? = null)
 
 data class MakyajTaki(
     val mevsim: String,
@@ -184,7 +188,13 @@ data class MakyajTaki(
     val taslar: List<RenkOrnegi>,
     val inci: String? = null,
     val aksesuar: List<String>? = null,   // yalnızca erkekte
-    val notlar: List<String> = emptyList()
+    val notlar: List<String> = emptyList(),
+    // Her önerinin yanında gösterilen örnek fotoğraflar
+    @SerializedName("taki_foto") val takiFoto: String? = null,
+    @SerializedName("alt_ton") val altTon: OrnekNot? = null,
+    @SerializedName("kontrast_notu") val kontrastNotu: OrnekNot? = null,
+    @SerializedName("aksesuar_foto") val aksesuarFoto: String? = null,
+    @SerializedName("bakim_foto") val bakimFoto: String? = null
 )
 
 data class BoyBilgisi(

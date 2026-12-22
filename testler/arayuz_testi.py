@@ -48,6 +48,11 @@ def bekle_bul(metin, tam=True, sure=30):
     """Yavaş açılışlarda (ilk kurulum, yazılımsal grafik) öğe görünene kadar bekler."""
     bitis = time.time() + sure
     while time.time() < bitis:
+        # Emülatör yeni açıldığında Android'in kendi "yanıt vermiyor" uyarısı çıkabilir: "Wait" ile kapat
+        uyari = bul("Wait") or bul("Bekle")
+        if uyari is not None and bul(metin, tam) is None:
+            adb("shell", "input", "tap", str(uyari[0]), str(uyari[1]))
+            time.sleep(1.5)
         yer = bul(metin, tam)
         if yer is not None:
             return yer
@@ -215,6 +220,20 @@ def main():
     ekran("7_oneriler")
     kontrol("Öneriler: 'Günün Kombin & Makyaj Uyumu'", bekle_bul("Günün Kombin & Makyaj Uyumu", sure=15) is not None)
     kontrol("Uyum puanı rozeti var", bul("Uyum Puanı", tam=False) is not None)
+    kontrol("Palet yatay şerit + Kaçın rozeti", kaydir_bul("Renk Paletin", tam=False) is not None
+            and kaydir_bul("Kaçın:", tam=False) is not None)
+    ornek = kaydir_bul("Ruj örneği") or kaydir_bul("Aksesuar örneği")
+    kontrol("Makyaj/aksesuar önerisinin yanında örnek fotoğraf", ornek is not None)
+    if ornek is not None:
+        adb("shell", "input", "tap", str(ornek[0]), str(ornek[1]))
+        time.sleep(2)
+        ekran("7b_oneri_foto_buyuk")
+        kontrol("Öneri fotoğrafı dokununca büyüyor", bul("örneği (büyük)", tam=False) is not None)
+        dokun("Kapat", bekle=1.5, zorunlu=False)
+    kontrol("Alt ton ve kontrast kartları", kaydir_bul("Alt Ton ·", tam=False) is not None
+            and kaydir_bul("Kontrast ·", tam=False) is not None)
+    ekran("7c_oneri_kartlari")
+    basa_don()
     dokun("Gece", bekle=2)
     ekran("8_oneriler_gece")
     if bekle_bul("Deneme hakkını kullan", tam=False, sure=5) is not None:

@@ -157,10 +157,12 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
         }
 
         // 2 sütunlu kartlar
-        kartlar.chunked(2).forEach { satir ->
+        // Telefonda 2, tablette 3 sütun
+        val sutun = if (LocalTablet.current) 3 else 2
+        kartlar.chunked(sutun).forEach { satir ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 satir.forEach { k -> KesfetKartGorunumu(k, Modifier.weight(1f)) { secili = k.kimlik } }
-                if (satir.size == 1) Spacer(Modifier.weight(1f))
+                repeat(sutun - satir.size) { Spacer(Modifier.weight(1f)) }
             }
         }
 
@@ -318,14 +320,11 @@ private fun KesfetDetayi(
                 trend.analiz?.let { a ->
                     StilKarti {
                         Text("GÖRÜNTÜ İŞLEME ANALİZİ", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 1.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            a.renkler.orEmpty().take(4).forEach { r ->
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    RenkNoktasi(r.hex, 32.dp)
-                                    Text("${r.ad} %${(r.oran * 100).toInt()}", style = MaterialTheme.typography.labelSmall, color = YumusakMetin)
-                                }
-                            }
-                        }
+                        val tr = a.renkler.orEmpty().take(4)
+                        RenkSeridi(
+                            tr.map { RenkOrnegi("${it.ad} %${(it.oran * 100).toInt()}", it.hex, null) },
+                            agirliklar = tr.map { it.oran.toFloat() }
+                        )
                         a.kontrast?.let { Text("Kontrast: ${it.lowercase()}", style = MaterialTheme.typography.bodySmall, color = KoyuMetin) }
                         a.kesim?.let { Text("Kesim: $it", style = MaterialTheme.typography.bodySmall, color = KoyuMetin) }
                         a.kumasDokusu?.let { Text("Kumaş: $it", style = MaterialTheme.typography.bodySmall, color = KoyuMetin) }
@@ -343,10 +342,10 @@ private fun KesfetDetayi(
                         Text(u.yorum, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
                         u.eslesmeler.forEach { e ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                RenkNoktasi(e.trendRenk.hex, 26.dp)
+                                RenkNoktasi(e.trendRenk.hex, 20.dp)
                                 Text(e.trendRenk.ad, style = MaterialTheme.typography.bodySmall, color = KoyuMetin, modifier = Modifier.width(72.dp))
                                 SimgeCiz(Simge.ILERI, Karamel, 16.dp)
-                                RenkNoktasi(e.seninRengin.hex, 26.dp)
+                                RenkNoktasi(e.seninRengin.hex, 20.dp)
                                 Text(e.seninRengin.ad, style = MaterialTheme.typography.bodySmall, color = KoyuMetin, modifier = Modifier.weight(1f))
                                 Text(if (e.zatenUyumlu) "uyumlu" else "ΔE ${e.deltaE.toInt()}", style = MaterialTheme.typography.labelSmall,
                                     color = if (e.zatenUyumlu) Color(0xFF2E5A36) else YumusakMetin)
@@ -380,49 +379,6 @@ private fun NoktaliMadde(metin: String, renk: Color = YumusakMetin) {
         Text(metin, style = MaterialTheme.typography.bodyMedium, color = renk)
     }
 }
-
-// Renk mevsimine göre makyaj ve takı (erkekte aksesuar) önerileri
-@Composable
-fun MakyajTakiKarti(m: MakyajTaki) {
-    StilKarti {
-        val makyaj = m.makyaj
-        if (makyaj != null) {
-            Text("MAKYAJ ÖNERİLERİN · ${m.mevsim.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            makyaj.forEach { b ->
-                Text(b.bolum, style = MaterialTheme.typography.titleSmall, color = KoyuMetin)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    b.renkler.forEach { r ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RenkNoktasi(r.hex, 26.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(r.ad, style = MaterialTheme.typography.bodySmall, color = KoyuMetin)
-                        }
-                    }
-                }
-            }
-            m.fondoten?.let { Text("Fondöten: $it", style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
-            HorizontalDivider(color = CizgiRengi)
-            Text("TAKI ÖNERİLERİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            Text("Metal: ${m.metal}", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                m.taslar.forEach { r ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RenkNoktasi(r.hex, 26.dp)
-                        Spacer(Modifier.width(6.dp))
-                        Text(r.ad, style = MaterialTheme.typography.bodySmall, color = KoyuMetin)
-                    }
-                }
-            }
-            m.inci?.let { Text("İnci: $it", style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
-        } else {
-            Text("AKSESUAR ÖNERİLERİN · ${m.mevsim.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-            Text("Metal: ${m.metal}", style = MaterialTheme.typography.bodyMedium, color = KoyuMetin)
-            m.aksesuar.orEmpty().forEach { NoktaliMadde(it, KoyuMetin) }
-        }
-        m.notlar.forEach { NoktaliMadde(it) }
-    }
-}
-
 
 // Rehber bölümü: kuralların yanında örnek fotoğraf; küçük kareye dokununca büyür
 @Composable

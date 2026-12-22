@@ -378,16 +378,7 @@ private fun RehberListeKarti(simge: String, baslik: String, ozet: String, onClic
 
 @Composable
 private fun PaletOnizleme(m: MevsimBilgisi) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        m.palet.orEmpty().take(6).forEach { r ->
-            Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(hexRenk(r.hex))
-            )
-        }
-    }
+    RenkSeridi(m.palet.orEmpty().take(8), adlar = false, yukseklik = 12.dp, modifier = Modifier.width(150.dp))
 }
 
 @Composable

@@ -46,7 +46,7 @@ fun StilRaporuBolumu(
             rapor.tercihNotu?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
             }
-            kombinler.forEach { KombinKarti(it) }
+            Izgara(kombinler) { k, mod -> KombinKarti(k, mod) }
         }
         if (!premium && rapor.kilitliKombinSayisi > 0) {
             KilitliKart(
@@ -65,62 +65,14 @@ fun StilRaporuBolumu(
     }
 }
 
-// ================= Renk paleti kartı =================
-@Composable
-fun RenkHucresi(renk: RenkOrnegi, modifier: Modifier = Modifier, kacin: Boolean = false) {
-    Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(hexRenk(renk.hex)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (kacin) Text("✕", color = Color.White, fontSize = 18.sp)
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            renk.ad,
-            style = MaterialTheme.typography.labelSmall,
-            color = YumusakMetin,
-            textAlign = TextAlign.Center,
-            maxLines = 2
-        )
-    }
-}
-
-@Composable
-private fun RenkSatirlari(renkler: List<RenkOrnegi>, kacin: Boolean = false) {
-    renkler.chunked(4).forEach { satir ->
-        Row(Modifier.fillMaxWidth()) {
-            satir.forEach { RenkHucresi(it, Modifier.weight(1f), kacin) }
-            repeat(4 - satir.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-}
-
+// ================= Renk paleti kartı: yatay renk şeridi + Kaçın / Metal rozetleri =================
 @Composable
 fun PaletKarti(m: MevsimBilgisi) {
     StilKarti {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(m.simge ?: "", fontSize = 28.sp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("RENK MEVSİMİ", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
-                Text(m.ad, style = MaterialTheme.typography.headlineSmall, color = Kahve)
-            }
-        }
-        m.tanim?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin) }
-
-        Text("Paletin", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-        RenkSatirlari(m.palet.orEmpty())
-
-        val kacin = m.kacin.orEmpty()
-        if (kacin.isNotEmpty()) {
-            Text("Kaçınman gerekenler", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-            RenkSatirlari(kacin, kacin = true)
-        }
-        m.metal?.let { Etiket("Takılar: $it") }
+        Text("Renk Paletin · ${m.ad}", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
+        m.tanim?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = YumusakMetin) }
+        RenkSeridi(m.palet.orEmpty())
+        KacinMetalRozetleri(m.kacin.orEmpty().take(3).map { it.ad }, m.metal)
     }
 }
 
@@ -135,8 +87,8 @@ fun VucutRehberKarti(v: VucutBilgisi, acikBaslar: Boolean) {
                 .clickable { acik = !acik },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(v.simge ?: "", fontSize = 26.sp)
-            Spacer(Modifier.width(12.dp))
+            OrnekFoto(v.foto, "Vücut tipi: ${v.gorunenAd ?: v.ad}", v.hedef, 64.dp)
+            if (v.foto != null) Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("VÜCUT TİPİ", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
                 Text(v.gorunenAd ?: v.ad, style = MaterialTheme.typography.headlineSmall, color = Kahve)
@@ -178,9 +130,9 @@ fun VucutRehberKarti(v: VucutBilgisi, acikBaslar: Boolean) {
 
 // ================= Kombin kartı =================
 @Composable
-fun KombinKarti(kombin: Kombin) {
+fun KombinKarti(kombin: Kombin, modifier: Modifier = Modifier) {
     val parcalar = kombin.parcalar.orEmpty()
-    StilKarti {
+    StilKarti(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             val foto = kombinFotosu(kombin.foto)
             if (foto != null) {

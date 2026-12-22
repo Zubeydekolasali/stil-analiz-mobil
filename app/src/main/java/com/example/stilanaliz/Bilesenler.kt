@@ -336,7 +336,12 @@ fun CiltSonucKarti(c: CiltSonucu) {
         Text("TEN RENGİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
         if (c.basarili) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                RenkNoktasi(c.renkHex, 56.dp)
+                Box(
+                    Modifier
+                        .size(width = 56.dp, height = 28.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(hexRenk(c.renkHex))
+                )
                 Column {
                     Text(c.tenTonu ?: "-", style = MaterialTheme.typography.titleLarge, color = Kahve)
                     Text("Alt ton: ${c.altTon}", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
