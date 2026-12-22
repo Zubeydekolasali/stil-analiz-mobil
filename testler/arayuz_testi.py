@@ -263,6 +263,10 @@ def main():
     dokun("Erkek", bekle=2)
     ekran("11_analiz_olcu")
     kontrol("Analiz sekmesinde Vücut/Renk seçimi var", bul("Vücut Analizi") is not None and bul("Renk Analizi") is not None)
+    dokun("Rehber", bekle=3)
+    ekran("11b_analiz_rehber")
+    kontrol("Analiz > Rehber: vücut tipleri ve renk mevsimleri", bekle_bul("Vücut tipleri ve renk mevsimleri", sure=10) is not None)
+    dokun("Vücut Analizi", bekle=2)
     for etiket, deger in (("Göğüs", "110"), ("Bel", "85"), ("Kalça", "98")):
         kaydir_dokun(etiket, bekle=1.2)
         adb("shell", "input", "text", deger)
@@ -283,12 +287,10 @@ def main():
     kontrol("Erkek filtresinde kadın modülü yok", bul("Alt ton ve kontrasta göre makyaj ailesi") is None
             and bul("Derin kırmızı") is None)
     kontrol("Erkek filtresinde boş Makyaj sekmesi yok", bul("Makyaj (", tam=False) is None)
-    kontrol("Rehber kısayolu filtrelerin altında", bul("Vücut Tipleri ve Renk Mevsimleri") is not None)
-    dokun("Vücut Tipleri ve Renk Mevsimleri", bekle=4)
-    kontrol("Kısayol vücut tipleri ve mevsimler rehberini açıyor", bekle_bul("Vücut tipleri ve mevsimler", sure=10) is not None)
-    ekran("13b_rehber_kisayol")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    time.sleep(2)
+    kontrol("Vücut tipleri rehberi Keşfet'te yok (yalnızca Analiz'de)", bul("Vücut Tipleri ve Renk Mevsimleri") is None
+            and bul("Vücut tipleri ve renk mevsimleri rehberi") is None)
+    kontrol("Gardırop sekmesinde kapsül dışında rehberler var", bul("Gardırop (", tam=False) is not None
+            and bul("Gardırop (1)") is None)
     dokun("Trendler", tam=False, bekle=2)
     ekran("14_kesfet_trendler")
     kontrol("Trendler sekmesinde rehber kartı yok (gerçek filtre)", bul("Sakal ve yüz dengesi") is None)
@@ -319,7 +321,7 @@ def main():
     ekran("18_rehber_detay")
     kontrol("Kadın rehberinde erkek aksesuar kartı yok", bul("AKSESUAR ÖNERİLERİN", tam=False) is None)
     kontrol("Her maddenin kendi görseli (Sıcak / Soğuk / Nötr ayrı)", kaydir_bul("Sıcak örneği") is not None
-            and bul("Soğuk örneği") is not None and bul("Nötr örneği") is not None)
+            and kaydir_bul("Soğuk örneği") is not None and kaydir_bul("Nötr örneği") is not None)
     dokun("Soğuk örneği", bekle=2)
     ekran("19_ornek_buyuk")
     kontrol("Madde görseli dokununca o maddenin fotoğrafı büyüyor", bul("Soğuk örneği (büyük)") is not None)

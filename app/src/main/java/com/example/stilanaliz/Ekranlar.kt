@@ -425,7 +425,7 @@ fun RehberEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
             }
         } else {
             // ---------- Liste görünümü ----------
-            BolumBasligi("Rehber", "Stilini tanı")
+            BolumBasligi("Rehber", "Vücut tipleri ve renk mevsimleri")
             IkiliSecim(listOf("Vücut", "Renkler", "Kombin"), sekme) { sekme = it }
 
             if (sekme == 2) {

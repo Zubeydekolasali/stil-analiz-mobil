@@ -128,7 +128,7 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                 )
                 Sekme.ANALIZ -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-                        IkiliSecim(listOf("Vücut Analizi", "Renk Analizi"), analizTuru) { analizTuru = it }
+                        IkiliSecim(listOf("Vücut Analizi", "Renk Analizi", "Rehber"), analizTuru) { analizTuru = it }
                     }
                     Box(Modifier.weight(1f)) {
                         if (analizTuru == 0) {
@@ -139,8 +139,11 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                 onMod = { vucutModu = it },
                                 onSonuc = { vm.sonucuAc(it) }
                             )
-                        } else {
+                        } else if (analizTuru == 1) {
                             RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
+                        } else {
+                            // Vücut tipleri ve renk mevsimleri rehberi yalnızca burada
+                            RehberEkrani(vm = vm, durum = durum)
                         }
                     }
                 }

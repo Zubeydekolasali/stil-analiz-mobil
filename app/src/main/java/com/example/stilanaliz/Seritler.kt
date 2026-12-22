@@ -194,7 +194,7 @@ fun OrnekFoto(yol: String?, baslik: String, aciklama: String? = null, boyut: Dp 
             .clickable { buyuk = true }
             .semantics { contentDescription = "$baslik örneği" }
     ) {
-        SunucuFotosu(yol, "$baslik örneği", Modifier.fillMaxSize(), 12.dp)
+        TamFoto(yol, "$baslik örneği", Modifier.fillMaxSize(), 12.dp)
     }
     if (buyuk) BuyukFotoPenceresi(yol, baslik, aciklama) { buyuk = false }
 }

@@ -89,4 +89,5 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Birim testleri: Android Studio'da `app/src/test` klasörü ya da `gradlew testDebugUnitTest`
 - Emülatörde uçtan uca testler: `testler\emulator_test.bat` (arayüz), `testler\kamera_testi.bat` (kamera)
 - Hepsi bir arada (iki proje): `testler\tam_test.bat`
+- Son sonuç (22.12.2026): birim testleri geçti, emülatör arayüz testi 44/44 (Analiz > Rehber, Keşfet'te rehber kısayolunun olmaması, Gardırop rehberleri dahil)
 - Tablet takılıyken testler yalnızca emülatörde çalışır; `testler\tablet_goruntu.bat` uygulamayı tablete kurup ekran görüntüsü alır

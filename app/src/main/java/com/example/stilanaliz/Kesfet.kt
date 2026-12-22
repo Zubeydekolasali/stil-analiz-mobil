@@ -53,7 +53,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
                  onPremium: () -> Unit = {}) {
     LaunchedEffect(Unit) { vm.kesfetYukle() }
     var secili by rememberSaveable { mutableStateOf<String?>(null) }
-    var eskiRehber by rememberSaveable { mutableStateOf(false) }
     var kitle by rememberSaveable { mutableStateOf(durum.cinsiyet ?: "hepsi") }
     var kategori by rememberSaveable { mutableStateOf<String?>(null) }
     var aramaAcik by rememberSaveable { mutableStateOf(false) }
@@ -63,16 +62,8 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
     BackHandler {
         when {
             secili != null -> secili = null
-            eskiRehber -> eskiRehber = false
             else -> onGeriAna()
         }
-    }
-    if (eskiRehber) {
-        Column(Modifier.fillMaxSize()) {
-            UstCubuk("Vücut tipleri ve mevsimler", onGeri = { eskiRehber = false })
-            Box(Modifier.weight(1f)) { RehberEkrani(vm = vm, durum = durum) }
-        }
-        return
     }
     secili?.let { kimlik ->
         KesfetDetayi(vm, durum, kimlik, onGeri = { secili = null }, onRenkAnalizi = onRenkAnalizi, onPremium = onPremium)
@@ -146,8 +137,7 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             }
         }
 
-        // Öne çıkan kısayol: vücut tipleri ve renk mevsimleri rehberi (filtrelerin hemen altında)
-        RehberKisayolu(onClick = { eskiRehber = true })
+
 
         // Sana özel öneriler: Makyaj sekmesinde makyaj kartları, Takı & Aksesuar sekmesinde yalnızca takı / aksesuar
         if (kategori == "Makyaj" || kategori == "Aksesuar") {
@@ -224,31 +214,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             )
         }
         Spacer(Modifier.height(8.dp))
-    }
-}
-
-// Keşfet'in üstündeki öne çıkan rehber kısayolu
-@Composable
-private fun RehberKisayolu(onClick: () -> Unit) {
-    Surface(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        color = KaramelAcik
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SunucuFotosu("kombin-foto/kum_saati_1.jpg", "Vücut tipleri rehberi", Modifier.size(64.dp), 14.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("REHBER", style = MaterialTheme.typography.labelSmall, color = Kahve, letterSpacing = 2.sp)
-                Text("Vücut Tipleri ve Renk Mevsimleri", style = MaterialTheme.typography.titleMedium, color = KoyuMetin)
-                Text("5 vücut tipi, 4 renk mevsimi: neler yakışır, nelerden kaçınmalı", style = MaterialTheme.typography.bodySmall,
-                    color = YumusakMetin)
-            }
-            SimgeCiz(Simge.ILERI, Kahve, 22.dp)
-        }
     }
 }
 
@@ -431,7 +396,7 @@ private fun RehberBolumKarti(b: RehberBolumu) {
         val ogeler = b.ogeler.ifEmpty { b.maddeler.map { RehberOgesi(b.baslik, it, b.foto) } }
         Izgara(ogeler) { o, mod ->
             Row(mod, verticalAlignment = Alignment.Top) {
-                OrnekFoto(o.foto, o.baslik, o.aciklama, 76.dp)
+                OrnekFoto(o.foto, o.baslik, o.aciklama, 96.dp)
                 if (o.foto != null) Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(o.baslik, style = MaterialTheme.typography.titleSmall, color = KoyuMetin, fontWeight = FontWeight.SemiBold)
