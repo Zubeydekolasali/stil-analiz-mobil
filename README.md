@@ -58,6 +58,7 @@ testler/                     Emülatörde arayüz ve kamera testleri
 - Her önerinin yanında örnek fotoğraf: ruj, allık, far, göz kalemi, takı, alt ton, kontrast, vücut tipi (erkekte aksesuar ve bakım)
 - Tablet düzeni (600 dp ve üstü): sol navigasyon rayı (Ana Sayfa, Analiz, Öneriler, Keşfet), kartlar 2 sütun, Keşfet 3 sütun
 - Keşfet: Hepsi / Kadın / Erkek ve kategori çipleri (Trendler, Makyaj, Bakım, Stil, Aksesuar, Gardırop), fotoğraflı kartlar; trend ayrıntısında görüntü işleme analizi ve "Mevsimime uyarla"; güncel moda haber başlıkları
+- Her yeni analiz (fotoğraf, renk ya da ölçü) başarıyla bitince eski analizin sonuçları silinir; öneriler yalnızca son analize göre hazırlanır. Analiz geçmişi (Room) ise silinmez, istenirse "Profile yükle" ile eski kayıt geri yüklenebilir.
 - Profil & Stil Kartı (ana sayfadaki profil simgesi): QR önizleme, tercihler, profili elle düzenleme, analiz geçmişi (Room)
 - Premium (demo): Ücretsiz ve Pro katmanları; henüz yapılmayan Pro özellikleri "Yakında" olarak işaretli
 - QR stil kartı: profil ZXing ile QR koda çevrilir ve PNG olarak kaydedilir

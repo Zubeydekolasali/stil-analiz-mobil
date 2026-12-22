@@ -141,6 +141,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _durum.value = degisiklik(_durum.value)
     }
 
+    // Yeni bir analiz başarıyla bitince eski analizlerin hepsi silinir (vücut, renk, ölçü, öneriler).
+    // Böylece öneriler yalnızca son analize göre hazırlanır; eski sonuç yeni sonuçla karışmaz.
+    private fun eskiAnaliziSifirla(d: UygulamaDurumu) = d.copy(
+        vucutTipi = null, mevsim = null,
+        analizSonuc = null, analizGorsel = null,
+        renkSonuc = null, renkGorsel = null, yuzKesiti = null,
+        olcuSonuc = null, rapor = null, uyarlamalar = emptyMap()
+    )
+
     // ---------------- Hata mesajları ----------------
     private fun hataMesaji(e: Throwable): String = when (e) {
         is SocketTimeoutException ->
@@ -263,11 +272,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 guncelle {
-                    it.copy(
+                    eskiAnaliziSifirla(it).copy(
+                        renkFoto = null,
                         analizSonuc = cevap,
                         analizGorsel = gorsel,
-                        vucutTipi = if (vucutTamam) cevap.vucut?.tip else it.vucutTipi,
-                        mevsim = if (ciltTamam) cevap.cilt?.mevsim else it.mevsim,
+                        vucutTipi = if (vucutTamam) cevap.vucut?.tip else null,
+                        mevsim = if (ciltTamam) cevap.cilt?.mevsim else null,
                         baglanti = true,
                         bilgi = when {
                             mod == "hepsi" && vucutTamam && !ciltTamam ->
@@ -298,7 +308,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val d = _durum.value
                 val cevap = ApiClient.api.olcu(OlcuIstegi(gogus, bel, kalca, d.cinsiyet, d.boy?.toDouble()))
-                guncelle { it.copy(olcuSonuc = cevap, vucutTipi = cevap.tip, baglanti = true) }
+                guncelle {
+                    eskiAnaliziSifirla(it).copy(analizFoto = null, yuzFoto = null, renkFoto = null,
+                        olcuSonuc = cevap, vucutTipi = cevap.tip, baglanti = true)
+                }
                 raporuGetir()
                 val boyMetni = d.boy?.let { " · Boy $it" } ?: ""
                 gecmiseKaydet("Ölçü", "Göğüs ${gogus.toInt()} · Bel ${bel.toInt()} · Kalça ${kalca.toInt()}$boyMetni cm → ${cevap.gorunenAd ?: cevap.tip}")
@@ -339,11 +352,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val kesit = base64Gorsel(cevap.yuzKesiti)
                 val gorsel = base64Gorsel(cevap.islenmisGoruntu)
                 guncelle {
-                    it.copy(
+                    eskiAnaliziSifirla(it).copy(
+                        analizFoto = null, yuzFoto = null,
                         renkSonuc = cevap,
                         renkGorsel = gorsel,
                         yuzKesiti = kesit,
-                        mevsim = cevap.mevsim ?: it.mevsim,
+                        mevsim = cevap.mevsim,
                         baglanti = true
                     )
                 }

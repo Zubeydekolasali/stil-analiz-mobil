@@ -276,7 +276,8 @@ def main():
     kaydir_dokun("Vücut Tipimi Hesapla", bekle=6)
     ekran("12_erkek_olcu_sonucu")
     kontrol("Erkek ölçüsünde erkek vücut tipi adı", bekle_bul("Üçgen (V)", tam=False, sure=20) is not None)
-    kontrol("Sonuçta 'Önerilerimi gör' düğmesi", bul("Önerilerimi gör") is not None)
+    # Ölçü yeni bir analiz: eski renk mevsimi silindi, görünümler renk mevsimi istediği için düğme çıkmaz
+    kontrol("Yalnız ölçüden sonra eski görünüm önerisi kalmıyor", bul("Önerilerimi gör") is None)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
 
@@ -297,12 +298,11 @@ def main():
     kaydir_dokun("Kobalt mavisi", bekle=4)
     ekran("15_trend_detay")
     kontrol("Trend ayrıntısında görüntü işleme analizi", bekle_bul("GÖRÜNTÜ İŞLEME ANALİZİ", sure=15) is not None)
-    if kaydir_bul("Mevsimime uyarla") is not None:
-        dokun("Mevsimime uyarla", bekle=4)
-        ekran("16_uyarla")
-        kontrol("Mevsimime uyarla sonucu geldi", kaydir_bul("uyum %", tam=False) is not None)
-    else:
-        kontrol("Mevsimime uyarla düğmesi bulundu", False)
+    # Yeni analiz eski sonuçları siler: ölçü analizinden sonra eski renk mevsimi (Kış) kalmamalı,
+    # bu yüzden trendde "Mevsimime uyarla" yerine "Uyarlamak için renk analizi yap" görünmeli
+    ekran("16_uyarla_sifir")
+    kontrol("Yeni analizde eski renk mevsimi sıfırlandı (uyarlama için renk analizi isteniyor)",
+            kaydir_bul("Uyarlamak için renk analizi yap") is not None and bul("Mevsimime uyarla") is None)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
     dokun("Trendler", tam=False, bekle=1.5, zorunlu=False)   # kategori filtresini kaldır
