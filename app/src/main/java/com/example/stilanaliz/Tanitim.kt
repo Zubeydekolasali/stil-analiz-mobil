@@ -31,9 +31,6 @@ import com.example.stilanaliz.ui.theme.*
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Tanıtım ekranındaki illüstrasyon:
-// terzi mankeni (vücut analizi) + omuz/bel/kalça ölçü çizgileri + renk paleti yayı (renk analizi)
-
 private val PaletYayi = listOf(
     "#F2795B", "#E3B778", "#8AA9C9", "#C2185B", "#6B7A3A", "#B9A7D6", "#2F5D62", "#CB8A58"
 )
@@ -45,14 +42,12 @@ private fun mankenYolu(w: Float, h: Float): Path {
         moveTo(x(0.455f), y(0.09f))
         lineTo(x(0.545f), y(0.09f))
         lineTo(x(0.545f), y(0.16f))
-        // sağ omuz, kol oyuntusu, göğüs, bel, kalça
         cubicTo(x(0.60f), y(0.17f), x(0.70f), y(0.18f), x(0.72f), y(0.22f))
         cubicTo(x(0.73f), y(0.25f), x(0.70f), y(0.28f), x(0.69f), y(0.31f))
         cubicTo(x(0.71f), y(0.36f), x(0.70f), y(0.42f), x(0.62f), y(0.50f))
         cubicTo(x(0.60f), y(0.53f), x(0.70f), y(0.60f), x(0.70f), y(0.66f))
         cubicTo(x(0.70f), y(0.70f), x(0.67f), y(0.73f), x(0.65f), y(0.75f))
         lineTo(x(0.35f), y(0.75f))
-        // sol taraf (simetrik)
         cubicTo(x(0.33f), y(0.73f), x(0.30f), y(0.70f), x(0.30f), y(0.66f))
         cubicTo(x(0.30f), y(0.60f), x(0.40f), y(0.53f), x(0.38f), y(0.50f))
         cubicTo(x(0.30f), y(0.42f), x(0.29f), y(0.36f), x(0.31f), y(0.31f))
@@ -71,7 +66,6 @@ fun MankenIllustrasyonu(modifier: Modifier = Modifier, genislik: Dp = 280.dp) {
         val w = size.width
         val h = size.height
 
-        // Renk paleti yayı
         val merkez = Offset(0.5f * w, 0.42f * h)
         val yaricap = 0.44f * w
         val nokta = 0.032f * w
@@ -84,17 +78,14 @@ fun MankenIllustrasyonu(modifier: Modifier = Modifier, genislik: Dp = 280.dp) {
             drawCircle(hexRenk(hex), radius = nokta, center = konum)
         }
 
-        // Ayak
         drawLine(Kahve, Offset(0.5f * w, 0.75f * h), Offset(0.5f * w, 0.92f * h), strokeWidth = 0.012f * w)
         drawOval(Kahve, topLeft = Offset(0.38f * w, 0.91f * h), size = Size(0.24f * w, 0.04f * h))
 
-        // Manken gövdesi
         val govde = mankenYolu(w, h)
         drawPath(govde, KaramelAcik)
         drawPath(govde, Kahve, style = Stroke(width = 0.006f * w))
         drawCircle(Kahve, radius = 0.018f * w, center = Offset(0.5f * w, 0.085f * h))
 
-        // Ölçü çizgileri ve etiketleri
         val kesikli = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
         listOf(
             Triple("OMUZ", 0.22f, 0.20f to 0.76f),
@@ -153,7 +144,6 @@ private fun OzellikKarti(simge: String, baslik: String, aciklama: String) {
 
 @Composable
 fun TanitimEkrani(onBasla: () -> Unit) {
-    // Tablette (yatay, geniş ekran) çizim solda, yazılar ve düğme sağda: düğme kaydırmadan görünür
     if (LocalTablet.current) {
         Row(
             Modifier
@@ -188,7 +178,6 @@ fun TanitimEkrani(onBasla: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(12.dp))
-            // Ortada manken + renk noktaları
             MankenIllustrasyonu(genislik = 250.dp)
             TanitimIcerigi(onBasla, ortala = true)
         }

@@ -30,19 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.stilanaliz.ui.theme.*
 
-// Geniş ekran (tablet) mı? Uygulama.kt ekran genişliğine göre doldurur; kartlar buna göre 1 ya da 2 sütun olur.
 val LocalTablet = staticCompositionLocalOf { false }
 
-// ===================================================================
-// RENK ŞERİDİ: büyük daireler yerine yatay, tek parça renk şeridi
-// ===================================================================
 @Composable
 fun RenkSeridi(
     renkler: List<RenkOrnegi>,
     modifier: Modifier = Modifier,
     adlar: Boolean = true,
     yukseklik: Dp = 26.dp,
-    agirliklar: List<Float>? = null      // ör. trend renklerinin oranları; boşsa eşit genişlik
+    agirliklar: List<Float>? = null
 ) {
     if (renkler.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -80,7 +76,6 @@ fun RenkSeridi(
     }
 }
 
-// Küçük uyarı üçgeni (emoji yerine çizim)
 @Composable
 private fun UyariSimgesi(renk: Color) {
     Canvas(Modifier.size(14.dp)) {
@@ -138,10 +133,6 @@ fun KacinMetalRozetleri(kacin: List<String>, metal: String?) {
     }
 }
 
-// ===================================================================
-// TAM FOTOĞRAF: kırpmadan, doğal en-boy oranıyla gösterir. Kutuda kalan boşluk aynı
-// fotoğrafın yumuşatılmış (bulanık) ve soluk bir kopyasıyla doldurulur.
-// ===================================================================
 @Composable
 fun TamFoto(yol: String?, aciklama: String, modifier: Modifier, yuvarlak: Dp = 18.dp) {
     val foto = kombinFotosu(yol)
@@ -155,7 +146,6 @@ fun TamFoto(yol: String?, aciklama: String, modifier: Modifier, yuvarlak: Dp = 1
     }
 }
 
-// Büyük gösterim (modal): fotoğraf ekrana tam sığar, en-boy oranı korunur, hiçbir yeri kesilmez
 @Composable
 fun BuyukFotoPenceresi(yol: String, baslik: String, aciklama: String?, onKapat: () -> Unit) {
     val foto = kombinFotosu(yol)
@@ -180,9 +170,6 @@ fun BuyukFotoPenceresi(yol: String, baslik: String, aciklama: String?, onKapat: 
     }
 }
 
-// ===================================================================
-// ÖRNEK FOTOĞRAF: küçük kare; dokununca büyür
-// ===================================================================
 @Composable
 fun OrnekFoto(yol: String?, baslik: String, aciklama: String? = null, boyut: Dp = 64.dp) {
     if (yol == null) return
@@ -199,7 +186,6 @@ fun OrnekFoto(yol: String?, baslik: String, aciklama: String? = null, boyut: Dp 
     if (buyuk) BuyukFotoPenceresi(yol, baslik, aciklama) { buyuk = false }
 }
 
-// Öneri kartı: solda örnek fotoğraf, sağda başlık, metin ve isteğe bağlı ince renk şeridi
 @Composable
 fun OneriKarti(
     baslik: String,
@@ -221,7 +207,6 @@ fun OneriKarti(
     }
 }
 
-// Izgara: telefonda 1, tablette 2 sütun (ya da verilen sütun sayısı)
 @Composable
 fun <T> Izgara(
     ogeler: List<T>,
@@ -244,10 +229,6 @@ fun BolumAltBasligi(metin: String) {
     Text(metin, style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
 }
 
-// ===================================================================
-// MAKYAJ / TAKI / ALT TON / KONTRAST (erkekte aksesuar ve bakım) önerileri
-// Her önerinin yanında örnek fotoğraf; renkler ince şerit olarak
-// ===================================================================
 @Composable
 fun MakyajTakiKarti(m: MakyajTaki) {
     val makyaj = m.makyaj
@@ -280,7 +261,6 @@ fun MakyajTakiKarti(m: MakyajTaki) {
         )
         Izgara(kartlar) { (k, renkler), mod -> OneriKarti(k.first, k.second, k.third, mod, renkler) }
 
-        // Diğer notlar (kontrast notu kartta gösterildiği için tekrar edilmez)
         val digerNotlar = m.notlar.filter { kontrastNotu == null || it != kontrastNotu.metin }
             .let { if (makyaj == null) it.drop(1) else it }
         digerNotlar.forEach { n ->

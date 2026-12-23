@@ -23,7 +23,6 @@ import com.example.stilanaliz.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// ================= Kişisel stil raporu =================
 @Composable
 fun StilRaporuBolumu(
     rapor: StilRaporu,
@@ -65,7 +64,6 @@ fun StilRaporuBolumu(
     }
 }
 
-// ================= Renk paleti kartı: yatay renk şeridi + Kaçın / Metal rozetleri =================
 @Composable
 fun PaletKarti(m: MevsimBilgisi) {
     StilKarti {
@@ -76,7 +74,6 @@ fun PaletKarti(m: MevsimBilgisi) {
     }
 }
 
-// ================= Vücut tipi rehber kartı =================
 @Composable
 fun VucutRehberKarti(v: VucutBilgisi, acikBaslar: Boolean) {
     var acik by remember(v.ad) { mutableStateOf(acikBaslar) }
@@ -128,7 +125,6 @@ fun VucutRehberKarti(v: VucutBilgisi, acikBaslar: Boolean) {
     }
 }
 
-// ================= Kombin kartı =================
 @Composable
 fun KombinKarti(kombin: Kombin, modifier: Modifier = Modifier) {
     val parcalar = kombin.parcalar.orEmpty()
@@ -136,7 +132,6 @@ fun KombinKarti(kombin: Kombin, modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             val foto = kombinFotosu(kombin.foto)
             if (foto != null) {
-                // Gerçek bir insanın giydiği örnek kombin
                 Image(
                     bitmap = foto.asImageBitmap(),
                     contentDescription = kombin.baslik,
@@ -169,13 +164,11 @@ fun KombinKarti(kombin: Kombin, modifier: Modifier = Modifier) {
     }
 }
 
-// İndirilen kombin fotoğrafları tekrar indirilmesin diye bellekte tutulur
 private val kombinFotoOnbellegi = mutableMapOf<String, Bitmap>()
 
 @Composable
 fun kombinFotosu(yol: String?): Bitmap? {
     val sonuc by produceState(initialValue = yol?.let { kombinFotoOnbellegi[it] }, yol) {
-        // Yol değişince (ör. Günlük -> Gece, filtre değişimi) eski fotoğraf ekranda kalmasın
         value = yol?.let { kombinFotoOnbellegi[it] }
         if (yol == null || value != null) return@produceState
         value = try {
@@ -183,7 +176,7 @@ fun kombinFotosu(yol: String?): Bitmap? {
                 ApiClient.api.dosyaIndir(yol).byteStream().use { BitmapFactory.decodeStream(it) }
             }?.also { kombinFotoOnbellegi[yol] = it }
         } catch (e: Exception) {
-            null   // fotoğraf alınamazsa çizim gösterilir
+            null
         }
     }
     return sonuc

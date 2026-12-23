@@ -35,7 +35,6 @@ import com.example.stilanaliz.ui.theme.*
 import java.io.File
 import java.util.Locale
 
-// ================= Ortak yardımcılar =================
 val KartSekli = RoundedCornerShape(22.dp)
 val CizgiRengi = Color(0xFFE3D8CC)
 val MarkaRenkleri = listOf(Sis, Vizon, Karamel, Kahve, Arduvaz)
@@ -50,7 +49,6 @@ fun hexRenk(hex: String?): Color =
         Color.Gray
     }
 
-// ================= Başlıklar ve kartlar =================
 @Composable
 fun BolumBasligi(ust: String, baslik: String, modifier: Modifier = Modifier) {
     Column(modifier) {
@@ -124,7 +122,6 @@ fun MarkaSeridi(yukseklik: Dp = 10.dp) {
     }
 }
 
-// ================= Seçim kontrolleri =================
 @Composable
 fun IkiliSecim(secenekler: List<String>, secili: Int, onSec: (Int) -> Unit) {
     Row(
@@ -178,12 +175,6 @@ fun IkincilButon(metin: String, onClick: () -> Unit, modifier: Modifier = Modifi
     ) { Text(metin, color = Kahve) }
 }
 
-// ================= Fotoğraf seçme (kamera + galeri) =================
-
-/** Sistem kamerasını açar. onKamera = true ise kameranın ön (selfie) kamerayla,
- *  false ise arka kamerayla açılmasını ister. Bu ekstralar resmi bir standart değildir;
- *  çoğu kamera uygulaması (Google Kamera, Samsung, emülatör) dikkate alır,
- *  dikkate almayan telefonda kamera uygulamasının kendi çevirme düğmesi kullanılır. */
 class KameraCekSozlesmesi : ActivityResultContracts.TakePicture() {
     var onKamera = false
 
@@ -211,7 +202,6 @@ fun FotoSecici(onFoto: (Uri) -> Unit) {
         if (basarili && uri != null) onFoto(uri)
     }
 
-    // Kamerayı çevir: ön (selfie) / arka kamera
     Row(
         Modifier
             .fillMaxWidth()
@@ -240,7 +230,6 @@ fun FotoSecici(onFoto: (Uri) -> Unit) {
                 try {
                     kamera.launch(uri)
                 } catch (e: Exception) {
-                    // Kamera uygulaması yoksa ya da açılamazsa uygulama çökmesin
                     Toast.makeText(context, "Kamera açılamadı. Galeriden seçebilirsin.", Toast.LENGTH_LONG).show()
                 }
             },
@@ -271,7 +260,6 @@ fun FotoOnizleme(foto: Bitmap, enFazlaYukseklik: Dp = 320.dp) {
     )
 }
 
-// ================= Durum göstergeleri =================
 @Composable
 fun DurumBandi(mesaj: String, hata: Boolean, onKapat: () -> Unit) {
     val yazi = if (hata) Color(0xFF7A2E1A) else Color(0xFF2E5A36)
@@ -312,7 +300,6 @@ fun YukleniyorKatmani(metin: String = "Analiz ediliyor…") {
     }
 }
 
-// ================= Analiz sonuç kartları =================
 @Composable
 fun VucutSonucKarti(v: VucutSonucu) {
     StilKarti {
@@ -385,7 +372,6 @@ fun YonlendirmeKarti(metin: String, buton: String, onClick: () -> Unit) {
     }
 }
 
-// ================= Bilgilendirme bileşenleri =================
 @Composable
 fun GizlilikNotu() {
     Row(
@@ -460,8 +446,6 @@ fun BaglantiDurumu(baglanti: Boolean?, onTekrar: () -> Unit) {
     }
 }
 
-
-// Pro kilidi: deneme hakkı varsa "kullan", yoksa Pro'ya yönlendirir (düz kilitli ekran yerine)
 @Composable
 fun ProKilidi(
     baslik: String,

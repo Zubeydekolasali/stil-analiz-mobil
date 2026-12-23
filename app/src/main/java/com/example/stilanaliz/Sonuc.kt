@@ -22,9 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
 
-// ===================================================================
-// SONUÇ EKRANI: analiz bitince otomatik açılır
-// ===================================================================
 @Composable
 fun SonucEkrani(
     tur: SonucTuru,
@@ -49,7 +46,6 @@ fun SonucEkrani(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Üst bar
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SimgeDugme(Simge.GERI, "Geri", onKapat)
                 Spacer(Modifier.width(8.dp))
@@ -78,7 +74,6 @@ fun SonucEkrani(
             durum.rapor?.boy?.let { BoyOnerileriKarti(it.boyGrubu, it.boy.toInt(), it.boyOnerileri) }
             durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
 
-            // Alt kısım sade: tek bağlantı (geri dönüş üstteki ok ile)
             TextButton(onClick = onKesfet, modifier = Modifier.fillMaxWidth()) {
                 Text("Bu sezonun trendlerini Keşfet'te gör", color = Kahve)
             }
@@ -100,7 +95,6 @@ private fun BuyukSonucKarti(ust: String, baslik: String, aciklama: String?) {
     }
 }
 
-// ---------------- Fotoğrafla vücut analizi ----------------
 @Composable
 private fun VucutFotoSonucu(durum: UygulamaDurumu) {
     val sonuc = durum.analizSonuc ?: return
@@ -121,7 +115,6 @@ private fun VucutFotoSonucu(durum: UygulamaDurumu) {
     }
 }
 
-// ---------------- Ölçüyle vücut analizi ----------------
 @Composable
 private fun OlcuSonucu(durum: UygulamaDurumu) {
     val o = durum.olcuSonuc ?: return
@@ -133,7 +126,6 @@ private fun OlcuSonucu(durum: UygulamaDurumu) {
     o.uyari?.let { Etiket(it, zemin = Color(0xFFF6E1DA), yazi = Color(0xFF7A2E1A)) }
 }
 
-// ---------------- Renk analizi ----------------
 @Composable
 private fun DrapajHucresi(yuz: Bitmap, ad: String, hex: String, yakisiyor: Boolean, modifier: Modifier) {
     Column(modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -190,7 +182,6 @@ private fun RenkSonucu(durum: UygulamaDurumu, onPremium: () -> Unit) {
         Text("ÖZELLİKLERİN", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
         val sac = sonuc.sac
         val goz = sonuc.goz
-        // Ten, saç ve göz renkleri tek yatay şeritte (ölçülemeyen parça gri gösterilir)
         RenkSeridi(
             listOf(
                 RenkOrnegi("Ten: ${sonuc.cilt?.tenTonu ?: "-"}", sonuc.cilt?.renkHex ?: "#E6DDD2", null),
@@ -224,8 +215,6 @@ private fun RenkSonucu(durum: UygulamaDurumu, onPremium: () -> Unit) {
     }
 }
 
-
-// ---------------- Boya göre öneriler ----------------
 @Composable
 fun BoyOnerileriKarti(grup: String, boy: Int, oneriler: List<String>) {
     StilKarti {

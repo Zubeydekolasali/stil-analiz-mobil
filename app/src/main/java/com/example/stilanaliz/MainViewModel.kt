@@ -23,54 +23,41 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
 
-// Analiz bittiğinde açılacak sonuç ekranının türü
 enum class SonucTuru { VUCUT_FOTO, OLCU, RENK }
 
-// Uygulamanın tüm ekranlarının paylaştığı durum
-// Pro içerik bu kullanıcıya açık mı: Pro üyelik ya da deneme hakkıyla açılmış olmalı
 fun UygulamaDurumu.acik(anahtar: String): Boolean = premium || anahtar in acilanlar
 
 data class UygulamaDurumu(
     val premium: Boolean = false,
-    // İlk analizde verilen Pro deneme hakkı ve deneme hakkıyla açılan Pro içerikleri
     val denemeKredisi: Int = 0,
     val acilanlar: Set<String> = emptySet(),
-    // Kullanıcı tercihleri (SharedPreferences'ta saklanır)
     val etekIstemiyor: Boolean = false,
     val kacinilanRenkler: Set<String> = emptySet(),
-    // Profil (isteğe bağlı): "kadin" / "erkek" / null ve boy (cm). Öneriler buna göre değişir.
     val cinsiyet: String? = null,
     val boy: Int? = null,
-    // Keşfet
     val kesfet: KesfetCevabi? = null,
     val haberler: HaberCevabi? = null,
     val moduller: ModulCevabi? = null,
     val uyarlamalar: Map<String, UyarlamaCevabi> = emptyMap(),
-    // Kullanıcının stil profili
     val vucutTipi: String? = null,
     val mevsim: String? = null,
-    // Vücut (tam boy) analizi
     val analizFoto: Bitmap? = null,
     val analizSonuc: AnalizCevabi? = null,
     val analizGorsel: Bitmap? = null,
-    val yuzFoto: Bitmap? = null,          // "İkisi birden" için isteğe bağlı yakın yüz fotoğrafı
-    // Renk (yakın yüz) analizi
+    val yuzFoto: Bitmap? = null,
     val renkFoto: Bitmap? = null,
     val renkSonuc: RenkCevabi? = null,
     val renkGorsel: Bitmap? = null,
     val yuzKesiti: Bitmap? = null,
-    // Ölçüyle hesaplama
     val olcuSonuc: OlcuCevabi? = null,
-    // Öneriler
     val rapor: StilRaporu? = null,
     val rehber: RehberCevabi? = null,
-    // Arayüz durumu (Loading / Success / Error)
     val yukleniyor: Boolean = false,
     val yuklemeMetni: String = "Analiz ediliyor…",
     val hata: String? = null,
     val bilgi: String? = null,
-    val baglanti: Boolean? = null,       // null: kontrol edilmedi, true: bağlı, false: bağlantı yok
-    val sonucEkrani: SonucTuru? = null   // dolu ise sonuç ekranı açılır
+    val baglanti: Boolean? = null,
+    val sonucEkrani: SonucTuru? = null
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -90,10 +77,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     )
     val durum: StateFlow<UygulamaDurumu> = _durum.asStateFlow()
 
-    // ---------------- Room: analiz geçmişi ----------------
     private val dao = StilVeritabani.getir(app).analizDao()
 
-    // Veri tabanındaki kayıtlar; tablo değişince ekran kendiliğinden yenilenir
     val gecmis: StateFlow<List<AnalizKaydi>> =
         dao.tumu().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -103,7 +88,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             dao.ekle(AnalizKaydi(tarih = System.currentTimeMillis(), tur = tur,
                 vucutTipi = d.vucutTipi, mevsim = d.mevsim, ozet = ozet))
         } catch (e: Exception) {
-            // Kayıt başarısız olsa da analiz sonucu gösterilmeye devam eder
         }
     }
 
@@ -111,7 +95,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun gecmisiTemizle() = viewModelScope.launch { dao.hepsiniSil() }
 
-    // Eski bir kaydı tekrar profil olarak kullan
     fun kayittanYukle(kayit: AnalizKaydi) {
         viewModelScope.launch {
             guncelle { it.copy(vucutTipi = kayit.vucutTipi ?: it.vucutTipi, mevsim = kayit.mevsim ?: it.mevsim,
@@ -120,7 +103,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // Öneriler ekranındaki görünümü (Günlük / Ofis / Gece) geçmişe kaydeder
     fun gorunumuKaydet(s: GorunumSekmesi) {
         viewModelScope.launch {
             gecmiseKaydet("Kaydedilen görünüm", "${s.ad}: ${s.kombin} · ${s.makyaj} · Uyum %${s.uyum}")
@@ -128,7 +110,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // Analiz yanlışsa kullanıcı doğrusunu seçer; kayıt "Elle düzeltme" olarak saklanır
     fun profiliElleDuzelt(tip: String?, mevsim: String?) {
         viewModelScope.launch {
             guncelle { it.copy(vucutTipi = tip, mevsim = mevsim, bilgi = "Profilin güncellendi. Öneriler yenilendi.") }
@@ -141,8 +122,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _durum.value = degisiklik(_durum.value)
     }
 
-    // Yeni bir analiz başarıyla bitince eski analizlerin hepsi silinir (vücut, renk, ölçü, öneriler).
-    // Böylece öneriler yalnızca son analize göre hazırlanır; eski sonuç yeni sonuçla karışmaz.
     private fun eskiAnaliziSifirla(d: UygulamaDurumu) = d.copy(
         vucutTipi = null, mevsim = null,
         analizSonuc = null, analizGorsel = null,
@@ -150,7 +129,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         olcuSonuc = null, rapor = null, uyarlamalar = emptyMap()
     )
 
-    // ---------------- Hata mesajları ----------------
     private fun hataMesaji(e: Throwable): String = when (e) {
         is SocketTimeoutException ->
             "Sunucu zamanında yanıt vermedi. Biraz bekleyip tekrar dene."
@@ -187,24 +165,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun yuklemeBasla(metin: String) =
         guncelle { it.copy(yukleniyor = true, yuklemeMetni = metin, hata = null, bilgi = null) }
 
-    // ---------------- Fotoğraf hazırlama ve sıkıştırma ----------------
     private suspend fun fotoOku(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         GoruntuYardimcisi.uridenBitmap(getApplication<Application>(), uri)
-            ?.let { GoruntuYardimcisi.kucult(it, 1024) } // uzun kenar en fazla 1024 px
+            ?.let { GoruntuYardimcisi.kucult(it, 1024) }
     }
 
     private suspend fun dosyaParcasi(foto: Bitmap, ad: String = "file"): MultipartBody.Part = withContext(Dispatchers.Default) {
         val akis = ByteArrayOutputStream()
-        foto.compress(Bitmap.CompressFormat.JPEG, 85, akis) // %85 JPEG kalitesi
+        foto.compress(Bitmap.CompressFormat.JPEG, 85, akis)
         val baytlar = akis.toByteArray()
-        // "file" adı Python'daki file: UploadFile ile aynı olmalı
         MultipartBody.Part.createFormData(ad, "$ad.jpg", baytlar.toRequestBody("image/jpeg".toMediaType()))
     }
 
     private suspend fun base64Gorsel(metin: String?): Bitmap? =
         metin?.let { withContext(Dispatchers.Default) { GoruntuYardimcisi.base64tenBitmap(it) } }
 
-    // ---------------- Genel ----------------
     fun mesajKapat() = guncelle { it.copy(hata = null, bilgi = null) }
 
     fun bilgiKapat() = guncelle { it.copy(bilgi = null) }
@@ -226,7 +201,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Vücut analizi (fotoğraf) ----------------
     fun analizFotoSecildi(uri: Uri) {
         viewModelScope.launch {
             val foto = try { fotoOku(uri) } catch (e: Exception) { null }
@@ -300,7 +274,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Vücut analizi (ölçü) ----------------
     fun olcuHesapla(gogus: Double, bel: Double, kalca: Double) {
         if (_durum.value.yukleniyor) return
         viewModelScope.launch {
@@ -322,7 +295,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Renk analizi ----------------
     fun renkFotoSecildi(uri: Uri) {
         viewModelScope.launch {
             val foto = try { fotoOku(uri) } catch (e: Exception) { null }
@@ -370,7 +342,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Stil raporu ve rehber ----------------
     private suspend fun raporuGetir() {
         val d = _durum.value
         if (d.vucutTipi == null && d.mevsim == null) return
@@ -386,14 +357,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Ücretsiz / Pro: ilk analizde 1 deneme hakkı ----------------
     private fun ilkAnalizHediyesi() {
         if (tercihler.getBoolean("kredi_verildi", false) || _durum.value.premium) return
         tercihler.edit().putBoolean("kredi_verildi", true).putInt("deneme_kredisi", 1).apply()
         guncelle { it.copy(denemeKredisi = 1, bilgi = "İlk analiz hediyesi: 1 Pro deneme hakkın var.") }
     }
 
-    // Pro içeriği deneme hakkıyla açar (ör. "senaryo_gece", "rehber_makyaj-ailesi")
     fun denemeKullan(anahtar: String) {
         val d = _durum.value
         if (d.denemeKredisi <= 0 || anahtar in d.acilanlar) return
@@ -417,7 +386,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Kullanıcı tercihleri ----------------
     fun etekTercihiniDegistir(istemiyor: Boolean) {
         tercihler.edit().putBoolean("etek_istemiyor", istemiyor).apply()
         guncelle { it.copy(etekIstemiyor = istemiyor) }
@@ -426,22 +394,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun renkTercihiniDegistir(renk: String) {
         val yeni = _durum.value.kacinilanRenkler.let { if (renk in it) it - renk else it + renk }
-        // Not: getStringSet'in döndürdüğü küme değiştirilmemeli; her seferinde yeni küme kaydedilir
         tercihler.edit().putStringSet("kacinilan_renkler", HashSet(yeni)).apply()
         guncelle { it.copy(kacinilanRenkler = yeni) }
         viewModelScope.launch { raporuGetir() }
     }
 
-    // ---------------- Profil: cinsiyet ve boy ----------------
     fun profilAyarla(cinsiyet: String?, boy: Int?) {
         tercihler.edit().putString("cinsiyet", cinsiyet).putInt("boy", boy ?: 0).apply()
         guncelle { it.copy(cinsiyet = cinsiyet, boy = boy) }
         viewModelScope.launch { raporuGetir() }
     }
 
-    // ---------------- Keşfet ----------------
-    // Trendler (sunucuda fotoğraflar görüntü işlemeyle analiz edilmiş olarak gelir), haber başlıkları ve
-    // rehber modülleri birlikte yüklenir. Haberler internete bağlı olduğu için alınamasa da ekran açılır.
     fun kesfetYukle(zorla: Boolean = false) {
         val d = _durum.value
         if (d.kesfet != null && d.moduller != null && !zorla) return
@@ -449,7 +412,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             yuklemeBasla("Trendler yükleniyor…")
             try {
                 val kesfet = ApiClient.api.kesfet()
-                val moduller = ApiClient.api.rehberModulleri(null)   // hepsi; filtre ekranda uygulanır
+                val moduller = ApiClient.api.rehberModulleri(null)
                 guncelle { it.copy(kesfet = kesfet, moduller = moduller, baglanti = true, yukleniyor = false) }
             } catch (e: Exception) {
                 basarisiz(e)
@@ -464,7 +427,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // "Bu görünümü kendi mevsimine uyarla": ikinci basışta kapanır
     fun trendUyarla(kimlik: String) {
         val d = _durum.value
         if (d.uyarlamalar.containsKey(kimlik)) {
@@ -485,7 +447,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------- Premium (demo ödeme) ----------------
     fun premiumAc() = premiumAyarla(true)
 
     fun premiumKapat() = premiumAyarla(false)

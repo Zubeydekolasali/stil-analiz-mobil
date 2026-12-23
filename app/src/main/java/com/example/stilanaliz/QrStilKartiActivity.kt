@@ -17,17 +17,11 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.BarcodeEncoder
 
-// ===================================================================
-// QR STİL KARTI (Hafta 12): kullanıcının stil profilini QR koda çevirir,
-// ekranda gösterir ve PNG olarak kaydeder.
-// Klasik XML ekran + findViewById + Intent ile açılan ayrı bir Activity.
-// ===================================================================
 class QrStilKartiActivity : AppCompatActivity() {
 
     private var qrBitmap: Bitmap? = null
     private var qrMetni = ""
 
-    // Kullanıcının seçtiği yere PNG dosyası olarak kaydetme
     private val dosyaKaydet = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
     ) { uri ->
@@ -56,17 +50,15 @@ class QrStilKartiActivity : AppCompatActivity() {
         val btnKaydet = findViewById<Button>(R.id.btnQrKaydet)
         val btnGeri = findViewById<Button>(R.id.btnQrGeri)
 
-        val kenar = (24 * resources.displayMetrics.density).toInt()   // 24dp -> piksel
+        val kenar = (24 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(ana) { v, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            // XML'deki 24dp kenar boşluğu korunur, üstüne sistem çubuklarının payı eklenir
             v.setPadding(kenar + bars.left, kenar + bars.top, kenar + bars.right, kenar + bars.bottom)
             insets
         }
 
-        // Ekran dönünce metin kaybolmasın (onSaveInstanceState ile saklanır)
         qrMetni = savedInstanceState?.getString("qrMetni")
             ?: stilKartiMetni(
                 intent.getStringExtra(EK_VUCUT),
@@ -100,7 +92,7 @@ class QrStilKartiActivity : AppCompatActivity() {
 
     private fun qrOlustur(metin: String): Bitmap {
         val yazici = QRCodeWriter()
-        val ipuclari = mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")  // Türkçe karakterler için
+        val ipuclari = mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")
         val matris = yazici.encode(metin, BarcodeFormat.QR_CODE, 600, 600, ipuclari)
         return BarcodeEncoder().createBitmap(matris)
     }
@@ -112,7 +104,6 @@ class QrStilKartiActivity : AppCompatActivity() {
     }
 }
 
-// QR'a yazılacak metin. Android'e bağlı olmadığı için birim testiyle denenir.
 fun stilKartiMetni(vucut: String?, mevsim: String?, renkler: String?): String = buildString {
     append("VIBE · Stil Kartı\n")
     append("Vücut tipi: ${vucut ?: "-"}\n")

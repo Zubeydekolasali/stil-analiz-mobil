@@ -31,7 +31,6 @@ private val StilRenkleri = lightColorScheme(
     outlineVariant = Sis,
 )
 
-// Uygulama her zaman kendi markalı açık temasını kullanır
 @Composable
 fun StilAnalizTheme(content: @Composable () -> Unit) {
     MaterialTheme(

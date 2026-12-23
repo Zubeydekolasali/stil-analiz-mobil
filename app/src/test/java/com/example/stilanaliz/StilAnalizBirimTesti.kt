@@ -5,10 +5,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Android'e bağlı olmayan fonksiyonların birim testleri (Android Studio: sağ tık → Run)
 class StilAnalizBirimTesti {
 
-    // ---- Ölçü doğrulama: doğru, hatalı ve sınır değerler ----
     @Test fun gecerliOlcuHataVermez() = assertNull(olcuHatasi("90"))
     @Test fun virgulluOlcuKabulEdilir() = assertNull(olcuHatasi("72,5"))
     @Test fun bosOlcuReddedilir() = assertEquals("Bu alan boş bırakılamaz.", olcuHatasi(""))
@@ -20,7 +18,6 @@ class StilAnalizBirimTesti {
     @Test fun ustSinir200Kabul() = assertNull(olcuHatasi("200"))
     @Test fun ustSinirUstuReddedilir() = assertEquals("40 ile 200 cm arasında bir değer gir.", olcuHatasi("201"))
 
-    // ---- QR stil kartı metni ----
     @Test fun stilKartiTumBilgilerleOlusur() {
         val metin = stilKartiMetni("Kum Saati", "Kış", "Saf beyaz, Lacivert")
         assertTrue(metin.contains("Vücut tipi: Kum Saati"))
@@ -34,7 +31,6 @@ class StilAnalizBirimTesti {
         assertTrue(!metin.contains("Renklerim"))
     }
 
-    // ---- Kullanıcı tercihleri sunucuya doğru adlarla gider (Python tarafındaki alan adları) ----
     @Test fun tercihlerJsonAlanAdlariDogru() {
         val json = com.google.gson.Gson().toJson(RaporIstegi("Kum Saati", "Kış", false, true, listOf("Siyah")))
         assertTrue(json.contains("\"etek_istemiyor\":true"))

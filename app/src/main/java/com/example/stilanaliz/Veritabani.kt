@@ -12,29 +12,21 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 
-// ===================================================================
-// ROOM VERİ TABANI (Hafta 10): analiz geçmişi telefonda saklanır
-// Entity = tablo, Dao = sorgular, Database = veri tabanının kendisi
-// ===================================================================
-
-// Tablo: her satır bir analiz sonucu
 @Entity(tableName = "analiz_kayitlari")
 data class AnalizKaydi(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val tarih: Long,             // System.currentTimeMillis()
-    val tur: String,             // "Fotoğraf", "Ölçü", "Renk", "Elle düzeltme"
+    val tarih: Long,
+    val tur: String,
     val vucutTipi: String?,
     val mevsim: String?,
-    val ozet: String             // ekranda gösterilecek kısa açıklama
+    val ozet: String
 )
 
-// Sorgular: ekleme, listeleme, silme
 @Dao
 interface AnalizDao {
     @Insert
     suspend fun ekle(kayit: AnalizKaydi)
 
-    // Flow: tablo değişince liste kendiliğinden güncellenir
     @Query("SELECT * FROM analiz_kayitlari ORDER BY tarih DESC")
     fun tumu(): Flow<List<AnalizKaydi>>
 
@@ -50,7 +42,6 @@ abstract class StilVeritabani : RoomDatabase() {
     abstract fun analizDao(): AnalizDao
 
     companion object {
-        // Uygulama boyunca tek bir veri tabanı nesnesi (Singleton)
         @Volatile
         private var ornek: StilVeritabani? = null
 

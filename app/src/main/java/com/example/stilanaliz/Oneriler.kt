@@ -31,9 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
 
-// ===================================================================
-// ORTAK PARÇALAR: üst çubuk, sunucudan gelen fotoğraf, simge düğmesi
-// ===================================================================
 @Composable
 fun UstCubuk(baslik: String, onGeri: (() -> Unit)? = null, sag: @Composable RowScope.() -> Unit = {}) {
     Column {
@@ -87,10 +84,6 @@ fun SunucuFotosu(yol: String?, aciklama: String, modifier: Modifier, yuvarlak: D
     }
 }
 
-
-// ===================================================================
-// ÖNERİLER: look-first sonuç ekranı (Günlük / Ofis / Gece)
-// ===================================================================
 @Composable
 fun OnerilerEkrani(
     vm: MainViewModel,
@@ -126,7 +119,6 @@ fun OnerilerEkrani(
             IkiliSecim(g.sekmeler.map { it.ad }, sekme) { sekme = it }
 
             val s = g.sekmeler[sekme]
-            // Ücretsiz: Günlük açık. Ofis / Gece Pro (ya da deneme hakkıyla açılır)
             val anahtar = "senaryo_${s.anahtar}"
             if (sekme > 0 && !durum.acik(anahtar)) {
                 Box {
@@ -149,7 +141,6 @@ fun OnerilerEkrani(
                 )
             } else GorunumKarti(durum, g, s)
 
-            // Renk paleti: yatay şerit + Kaçın / Metal rozetleri
             StilKarti {
                 Text("Renk Paletin · ${g.mevsim}", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
                 Text(g.neden, style = MaterialTheme.typography.bodySmall, color = YumusakMetin)
@@ -157,7 +148,6 @@ fun OnerilerEkrani(
                 KacinMetalRozetleri(g.kacin, g.metal)
             }
 
-            // Makyaj (erkekte aksesuar ve bakım), takı, alt ton ve kontrast: her önerinin yanında örnek fotoğraf
             durum.rapor?.makyajTaki?.let { MakyajTakiKarti(it) }
 
             OutlinedButton(
@@ -182,7 +172,6 @@ fun OnerilerEkrani(
     }
 }
 
-// Günün Kombin & Makyaj Uyumu kartı: telefonda fotoğraf üstte, tablette solda
 @Composable
 private fun GorunumKarti(durum: UygulamaDurumu, g: GorunumBilgisi, s: GorunumSekmesi) {
     val tablet = LocalTablet.current
@@ -277,13 +266,9 @@ private fun paylas(context: android.content.Context, durum: UygulamaDurumu, s: G
     try {
         context.startActivity(Intent.createChooser(intent, "Sonucu paylaş"))
     } catch (e: Exception) {
-        // paylaşacak uygulama yoksa sessizce geç
     }
 }
 
-// ===================================================================
-// MAKYAJ & STİL DETAYI
-// ===================================================================
 @Composable
 fun MakyajDetayEkrani(
     vm: MainViewModel,
@@ -323,7 +308,6 @@ fun MakyajDetayEkrani(
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
-            // Dudak, Gözler, Takı, Ten: 2 x 2 kart
             d.noktalar.chunked(2).forEach { satir ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     satir.forEach { n ->
@@ -354,7 +338,6 @@ fun MakyajDetayEkrani(
             }
             Text("Görünüm seçenekleri", style = MaterialTheme.typography.titleLarge, color = KoyuMetin)
             d.secenekler.forEachIndexed { i, s ->
-                // İlk seçenek (Günlük) ücretsiz; diğerleri Pro
                 val kilitli = i > 0 && !durum.acik("senaryo_gece")
                 Surface(
                     Modifier
@@ -389,9 +372,6 @@ fun MakyajDetayEkrani(
     }
 }
 
-// ===================================================================
-// KOMBİN ÖNERİLERİ (gerçek fotoğraflı kombinler ve stil raporu)
-// ===================================================================
 @Composable
 fun KombinlerEkrani(
     durum: UygulamaDurumu,
@@ -419,8 +399,6 @@ fun KombinlerEkrani(
     }
 }
 
-
-// Detay notlarının örnek fotoğrafı (Dudak -> ruj, Gözler -> far, Takı -> metal tonuna göre takı...)
 private fun noktaFotosu(ad: String, m: MakyajTaki?): String? {
     if (m == null) return null
     val bolum = { b: String -> m.makyaj?.firstOrNull { it.bolum == b }?.foto }

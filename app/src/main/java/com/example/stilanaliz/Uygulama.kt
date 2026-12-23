@@ -21,7 +21,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import com.example.stilanaliz.ui.theme.*
 
-// Alt menüdeki 4 sekme. "Kendi analizini yap" ve Kamera tek sekmede: Analiz
 enum class Sekme(val baslik: String, val simge: Simge) {
     ANA("Ana Sayfa", Simge.EV),
     ANALIZ("Analiz", Simge.KAMERA),
@@ -29,7 +28,6 @@ enum class Sekme(val baslik: String, val simge: Simge) {
     KESFET("Keşfet", Simge.PUSULA)
 }
 
-// Öneriler sekmesinin alt ekranları
 private const val ONERI_ANA = 0
 private const val ONERI_DETAY = 1
 private const val ONERI_KOMBIN = 2
@@ -42,12 +40,11 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
     var premiumAcik by rememberSaveable { mutableStateOf(false) }
     var profilAcik by rememberSaveable { mutableStateOf(false) }
     var sekme by rememberSaveable { mutableStateOf(Sekme.ANA) }
-    var analizTuru by rememberSaveable { mutableStateOf(0) }  // 0: vücut, 1: renk
-    var vucutModu by rememberSaveable { mutableStateOf(0) }   // 0: fotoğraf, 1: ölçü
+    var analizTuru by rememberSaveable { mutableStateOf(0) }
+    var vucutModu by rememberSaveable { mutableStateOf(0) }
     var oneriEkrani by rememberSaveable { mutableStateOf(ONERI_ANA) }
 
     LaunchedEffect(Unit) { vm.baglantiyiKontrolEt() }
-    // Bilgi mesajları 3 saniye sonra kendiliğinden kapanır (hata mesajları kullanıcı kapatana kadar kalır)
     LaunchedEffect(durum.bilgi) {
         if (durum.bilgi != null) {
             delay(3000)
@@ -56,14 +53,12 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
     }
 
     val sonucTuru = durum.sonucEkrani
-    // 600 dp ve üstü genişlik: tablet düzeni (sol ray + 2 sütunlu kartlar)
     val tablet = LocalConfiguration.current.screenWidthDp >= 600
     fun git(s: Sekme) {
         sekme = s
         if (s == Sekme.ONERILER) oneriEkrani = ONERI_ANA
     }
 
-    // Geri tuşu: en üstteki katmanı kapatır
     BackHandler(enabled = premiumAcik) { premiumAcik = false }
     BackHandler(enabled = !premiumAcik && sonucTuru != null) { vm.sonucuKapat() }
     BackHandler(enabled = !premiumAcik && sonucTuru == null && profilAcik) { profilAcik = false }
@@ -142,7 +137,6 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                         } else if (analizTuru == 1) {
                             RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
                         } else {
-                            // Vücut tipleri ve renk mevsimleri rehberi yalnızca burada
                             RehberEkrani(vm = vm, durum = durum)
                         }
                     }
@@ -193,7 +187,6 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
             }
                 }
                 if (tablet) {
-                    // Tablet: solda navigasyon rayı, sağda geniş içerik alanı
                     Row(
                         Modifier
                             .fillMaxSize()
@@ -240,7 +233,6 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
             }
         }
 
-        // Hata ve bilgi mesajları her ekranın üstünde
         Column(
             Modifier
                 .align(Alignment.TopCenter)
@@ -255,7 +247,6 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
     }
 }
 
-// Tablet için sol navigasyon rayı: profil, karşılama ve 4 sekme
 @Composable
 private fun TabletRayi(secili: Sekme, onSec: (Sekme) -> Unit, onProfil: () -> Unit) {
     Column(

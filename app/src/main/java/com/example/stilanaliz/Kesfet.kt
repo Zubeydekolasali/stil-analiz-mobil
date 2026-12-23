@@ -30,11 +30,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.stilanaliz.ui.theme.*
 
-// Keşfet kartı: rehber modülü ya da defile trendi
 private data class KesfetKarti(
-    val kimlik: String,          // "m:<modül>" ya da "t:<trend>"
-    val kategori: String,        // Trend, Makyaj, Bakım, Stil, Aksesuar, Gardırop
-    val kitle: String,           // kadin, erkek, hepsi
+    val kimlik: String,
+    val kategori: String,
+    val kitle: String,
     val baslik: String,
     val kisa: String,
     val foto: String?
@@ -44,9 +43,6 @@ private val KITLE_ADI = mapOf("kadin" to "KADIN", "erkek" to "ERKEK", "hepsi" to
 private val KATEGORILER = listOf("Trend", "Makyaj", "Bakım", "Stil", "Aksesuar", "Gardırop")
 private val KATEGORI_ADI = mapOf("Trend" to "Trendler", "Aksesuar" to "Takı & Aksesuar")
 
-// ===================================================================
-// KEŞFET: 2 sütunlu kartlar ve filtre çipleri; ayrıntılar ayrı ekranda
-// ===================================================================
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> Unit, onGeriAna: () -> Unit = {},
@@ -70,7 +66,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
         return
     }
 
-    // Kartlar: rehber modülleri + trendler
     val tumKartlar = buildList {
         durum.moduller?.moduller?.forEach { m ->
             add(KesfetKarti("m:${m.kimlik}", m.kategori, m.cinsiyet, m.baslik, m.kisa ?: m.ozet, m.foto))
@@ -79,16 +74,13 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             add(KesfetKarti("t:${t.kimlik}", "Trend", t.cinsiyet, t.baslik, t.ozet, t.fotoUrl))
         }
     }
-    // 1) Kitle filtresi: Kadın seçilince kadın + herkese uygun rehberler; trendlerde yalnızca seçilen cinsiyet
     val kitleKartlari = tumKartlar.filter { k ->
         kitle == "hepsi" || k.kitle == kitle || (k.kitle == "hepsi" && k.kategori != "Trend")
     }
-    // 2) Yalnızca bu kitlede içeriği olan kategori çipleri gösterilir: boş sekme olmaz
     val kategoriSayilari = KATEGORILER.associateWith { k -> kitleKartlari.count { it.kategori == k } }.filterValues { it > 0 }
     LaunchedEffect(kitle, kategoriSayilari.keys) {
         if (kategori != null && kategori !in kategoriSayilari.keys) kategori = null
     }
-    // 3) Kategori ve arama filtresi
     val kartlar = kitleKartlari.filter { k ->
         (kategori == null || k.kategori == kategori) &&
             (arama.isBlank() || k.baslik.contains(arama, true) || k.kisa.contains(arama, true))
@@ -122,8 +114,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             )
         }
 
-        // Filtre çipleri: cinsiyet (tek seçim) + kategori (dokununca açılır / kapanır).
-        // Alt satıra geçer: hiçbir sekme ekran dışında gizli kalmaz
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -137,9 +127,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             }
         }
 
-
-
-        // Sana özel öneriler: Makyaj sekmesinde makyaj kartları, Takı & Aksesuar sekmesinde yalnızca takı / aksesuar
         if (kategori == "Makyaj" || kategori == "Aksesuar") {
             val mt = durum.rapor?.makyajTaki?.takeIf { kitle != "kadin" || it.makyaj != null }
             if (mt != null && kategori == "Makyaj" && mt.makyaj != null) {
@@ -166,8 +153,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             Text("\"$arama\" için sonuç yok.", style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
         }
 
-        // 2 sütunlu kartlar
-        // Telefonda 2, tablette 3 sütun
         val sutun = if (LocalTablet.current) 3 else 2
         kartlar.chunked(sutun).forEach { satir ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -176,7 +161,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
             }
         }
 
-        // Güncel moda haberleri (yalnızca başlık ve bağlantı)
         val haberler = durum.haberler?.haberler.orEmpty()
         if (haberler.isNotEmpty() && (kategori == null || kategori == "Trend")) {
             Text("GÜNCEL MODA HABERLERİ", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
@@ -189,7 +173,6 @@ fun KesfetEkrani(vm: MainViewModel, durum: UygulamaDurumu, onRenkAnalizi: () -> 
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(h.link)))
                             } catch (e: Exception) {
-                                // tarayıcı yoksa sessizce geç
                             }
                         },
                     color = Krem,
@@ -260,9 +243,6 @@ private fun KesfetKartGorunumu(k: KesfetKarti, modifier: Modifier, onClick: () -
     }
 }
 
-// ===================================================================
-// KEŞFET AYRINTISI: rehber modülü ya da trend (görüntü işleme analizi + mevsimime uyarla)
-// ===================================================================
 @Composable
 private fun KesfetDetayi(
     vm: MainViewModel,
@@ -284,17 +264,14 @@ private fun KesfetDetayi(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (modul != null) {
-                // Üst banner: kırpılmaz, tamamı görünür
                 TamFoto(modul.foto, modul.baslik, Modifier.fillMaxWidth().height(260.dp), 22.dp)
                 Text("${modul.kategori.uppercase()} · ${KITLE_ADI[modul.cinsiyet]}", style = MaterialTheme.typography.labelSmall,
                     color = Karamel, letterSpacing = 1.sp)
                 Text(modul.baslik, style = MaterialTheme.typography.headlineSmall, color = KoyuMetin)
                 Text(modul.ozet, style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
-                // Kişisel kart rehberin kitlesine uymalı: kadın rehberinde erkek aksesuar kartı gösterilmez
                 durum.rapor?.makyajTaki?.takeIf { modul.kategori == "Makyaj" || modul.kimlik == "yaka-aksesuar" }
                     ?.takeIf { modul.cinsiyet != "kadin" || it.makyaj != null }
                     ?.let { MakyajTakiKarti(it) }
-                // Ücretsiz: rehberin özeti ve ilk bölümü (vitrin). Tamamı Pro ya da deneme hakkıyla açılır
                 val anahtar = "rehber_${modul.kimlik}"
                 val tamami = durum.acik(anahtar)
                 modul.bolumler.forEachIndexed { i, b ->
@@ -388,7 +365,6 @@ private fun NoktaliMadde(metin: String, renk: Color = YumusakMetin) {
     }
 }
 
-// Rehber bölümü: her madde kendi başlığı, açıklaması ve örnek görseliyle (görsele dokununca o maddenin fotoğrafı büyür)
 @Composable
 private fun RehberBolumKarti(b: RehberBolumu) {
     StilKarti {

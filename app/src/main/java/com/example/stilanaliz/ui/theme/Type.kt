@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Başlıklar zarif tırnaklı (serif), metinler sade yazı tipi
 val BaslikFontu = FontFamily.Serif
 val MetinFontu = FontFamily.SansSerif
 

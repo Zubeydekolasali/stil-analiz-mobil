@@ -19,9 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
 
-// ===================================================================
-// ANA SAYFA: karşılama, hero kart, 3 adımlı akış, tek ana aksiyon
-// ===================================================================
 @Composable
 fun AnaSayfa(
     durum: UygulamaDurumu,
@@ -37,7 +34,6 @@ fun AnaSayfa(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Tablette profil ve karşılama sol raydadır
         if (!LocalTablet.current) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("HOŞ GELDİNİZ", style = MaterialTheme.typography.labelLarge, color = Karamel, letterSpacing = 3.sp,
                 modifier = Modifier.weight(1f))
@@ -50,7 +46,6 @@ fun AnaSayfa(
             ) { SimgeDugme(Simge.PROFIL, "Profil", onProfil) }
         }
 
-        // Hero kart
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = KaramelAcik) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -67,7 +62,6 @@ fun AnaSayfa(
             }
         }
 
-        // 3 adımlı akış
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 Triple("1", "Analiz Türü", "Analiz türünü seç"),
@@ -92,7 +86,6 @@ fun AnaSayfa(
 
         AnaButon("Analize Başla", onClick = onAnalizeBasla)
 
-        // Bağlantı rozeti
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             val bagli = durum.baglanti == true
             Box(Modifier.size(8.dp).clip(CircleShape).background(if (bagli) Color(0xFF3A7A4E) else Karamel))
@@ -116,7 +109,6 @@ fun AnaSayfa(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Daha önce analiz yapıldıysa: tek kart, tek aksiyon
         if (durum.mevsim != null || durum.vucutTipi != null) {
             Surface(
                 Modifier

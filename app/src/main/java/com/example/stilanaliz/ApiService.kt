@@ -17,7 +17,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
-// ================= Fotoğraf analizi =================
 data class SaglikCevabi(val durum: String?)
 
 data class VucutSonucu(
@@ -37,7 +36,6 @@ data class CiltSonucu(
     val mevsim: String?,
     val ita: Double?,
     @SerializedName("renk_hex") val renkHex: String?,
-    // Ten rengi nereden ölçüldü (yakın yüz / kırpılmış yüz) açıklaması
     @SerializedName("not") val aciklamaNotu: String? = null
 )
 
@@ -51,7 +49,6 @@ data class AnalizCevabi(
     @SerializedName("yuz_goruntu") val yuzGoruntu: String? = null
 )
 
-// ================= Renk analizi (yakın yüz) =================
 data class Kalite(
     val keskinlik: Double,
     val parlaklik: Double,
@@ -86,18 +83,17 @@ data class RenkCevabi(
     @SerializedName("islenmis_goruntu") val islenmisGoruntu: String?
 )
 
-// ================= Stil raporu ve rehber =================
 data class RenkOrnegi(val ad: String, val hex: String, val rol: String?)
 
 data class VucutBilgisi(
     val ad: String,
-    @SerializedName("gorunen_ad") val gorunenAd: String? = null,   // erkeklerde: "Ters Üçgen (V)", "Oval"...
+    @SerializedName("gorunen_ad") val gorunenAd: String? = null,
     val simge: String?,
     val tanim: String?,
     val hedef: String?,
     val yakisanlar: Map<String, List<String>>?,
     val kacin: List<String>?,
-    val foto: String? = null     // vücut tipine uygun örnek kombin fotoğrafı
+    val foto: String? = null
 )
 
 data class MevsimBilgisi(
@@ -120,7 +116,7 @@ data class KombinParcasi(
 data class Kombin(
     val baslik: String,
     val parcalar: List<KombinParcasi>?,
-    val foto: String? = null   // gerçek kombin fotoğrafının sunucudaki yolu (kombin-foto/...)
+    val foto: String? = null
 )
 
 data class StilRaporu(
@@ -135,7 +131,6 @@ data class StilRaporu(
     @SerializedName("toplam_kombin") val toplamKombin: Int = 0
 )
 
-// Look-first sonuç: mevsim + cinsiyet + durum (Günlük / Ofis / Gece) için küratörlü görünümler
 data class GorunumSekmesi(
     val anahtar: String,
     val ad: String,
@@ -174,22 +169,19 @@ data class GorunumBilgisi(
     val detay: GorunumDetayi
 )
 
-// Renk mevsimine göre makyaj ve takı (erkekte aksesuar) önerileri
 data class MakyajBolumu(val bolum: String, val renkler: List<RenkOrnegi>, val foto: String? = null)
 
-// Alt ton / kontrast kartı: ad, açıklama ve örnek fotoğraf
 data class OrnekNot(val ad: String, val metin: String, val foto: String? = null)
 
 data class MakyajTaki(
     val mevsim: String,
-    val makyaj: List<MakyajBolumu>?,      // erkekte null
+    val makyaj: List<MakyajBolumu>?,
     val fondoten: String? = null,
     val metal: String,
     val taslar: List<RenkOrnegi>,
     val inci: String? = null,
-    val aksesuar: List<String>? = null,   // yalnızca erkekte
+    val aksesuar: List<String>? = null,
     val notlar: List<String> = emptyList(),
-    // Her önerinin yanında gösterilen örnek fotoğraflar
     @SerializedName("taki_foto") val takiFoto: String? = null,
     @SerializedName("alt_ton") val altTon: OrnekNot? = null,
     @SerializedName("kontrast_notu") val kontrastNotu: OrnekNot? = null,
@@ -207,13 +199,11 @@ data class RaporIstegi(
     val tip: String?,
     val mevsim: String?,
     val premium: Boolean,
-    // Kullanıcı tercihleri: etekli kombin istemiyor, istemediği renkler
     @SerializedName("etek_istemiyor") val etekIstemiyor: Boolean = false,
     @SerializedName("kacinilan_renkler") val kacinilanRenkler: List<String> = emptyList(),
-    // Profil: "kadin", "erkek" ya da null; boy santimetre
     val cinsiyet: String? = null,
     val boy: Double? = null,
-    val kontrast: String? = null    // renk analizindeki kontrast: makyaj önerisini kişiselleştirir
+    val kontrast: String? = null
 )
 
 data class OlcuIstegi(
@@ -234,7 +224,6 @@ data class OlcuCevabi(
     val uyari: String? = null
 )
 
-// ================= Keşfet: trendler, uyarlama, haberler, rehber modülleri =================
 data class TrendRengi(val hex: String, val ad: String, val oran: Double)
 
 data class TrendAnalizi(
@@ -274,12 +263,11 @@ data class Haber(val kaynak: String, val baslik: String, val link: String, val t
 
 data class HaberCevabi(val haberler: List<Haber>, val hata: String?)
 
-// Rehber maddesi: her maddenin kendi başlığı, açıklaması ve örnek görseli
 data class RehberOgesi(val baslik: String, val aciklama: String, val foto: String? = null)
 
 data class RehberBolumu(
     val baslik: String,
-    val maddeler: List<String>,              // eski düz metin (geri uyumluluk)
+    val maddeler: List<String>,
     val foto: String? = null,
     val ogeler: List<RehberOgesi> = emptyList()
 )
@@ -302,7 +290,6 @@ data class RehberCevabi(
     val mevsimler: List<MevsimBilgisi>?
 )
 
-// ================= Sunucu uç noktaları =================
 interface ApiService {
     @GET("health")
     suspend fun saglikKontrol(): SaglikCevabi
@@ -311,7 +298,7 @@ interface ApiService {
     @POST("analyze")
     suspend fun analizEt(
         @Part file: MultipartBody.Part,
-        @Part yuz: MultipartBody.Part?,   // isteğe bağlı yakın yüz fotoğrafı (null ise gönderilmez)
+        @Part yuz: MultipartBody.Part?,
         @Query("mod") mod: String
     ): AnalizCevabi
 
@@ -340,13 +327,11 @@ interface ApiService {
     @GET("kesfet/rehber")
     suspend fun rehberModulleri(@Query("cinsiyet") cinsiyet: String?): ModulCevabi
 
-    // Kombin fotoğrafı gibi dosyaları indirir
     @GET
     suspend fun dosyaIndir(@Url yol: String): ResponseBody
 }
 
 object ApiClient {
-    // Emülatörde "adb reverse tcp:8000 tcp:8000" komutuyla bilgisayara bağlanır
     private const val BASE_URL = "http://127.0.0.1:8000/"
 
     private val loglayici = HttpLoggingInterceptor().apply {

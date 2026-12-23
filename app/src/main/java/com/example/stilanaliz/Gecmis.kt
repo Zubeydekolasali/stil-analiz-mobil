@@ -34,7 +34,6 @@ val MEVSIMLER = listOf("İlkbahar", "Yaz", "Sonbahar", "Kış")
 
 private val tarihBicimi = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
 
-// Kış ve Yaz soğuk, İlkbahar ve Sonbahar sıcak alt tonlu mevsimlerdir
 fun altTon(mevsim: String?): String? = when (mevsim) {
     "Kış", "Yaz" -> "Soğuk Alt Ton"
     "İlkbahar", "Sonbahar" -> "Sıcak Alt Ton"
@@ -49,9 +48,6 @@ private fun qrOnizleme(metin: String): Bitmap? = try {
     null
 }
 
-// ===================================================================
-// PROFİL & STİL KARTI: QR kart, Pro tanıtımı, tercihler, elle düzenleme, analiz geçmişi (Room)
-// ===================================================================
 @Composable
 fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, onPremium: () -> Unit) {
     val kayitlar by vm.gecmis.collectAsState()
@@ -70,7 +66,6 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // --- Stil kartı + QR önizleme ---
             StilKarti {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -124,7 +119,6 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                 }
             }
 
-            // --- Pro tanıtımı ---
             Surface(Modifier.fillMaxWidth(), shape = KartSekli, color = Kahve) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (durum.premium) "PRO ÜYESİN" else "PRO", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
@@ -156,7 +150,6 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
 
             ElleDuzeltmeKarti(durum) { tip, mevsim -> vm.profiliElleDuzelt(tip, mevsim) }
 
-            // --- Room'dan gelen analiz geçmişi ---
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "ANALİZ GEÇMİŞİ (${kayitlar.size})",
@@ -173,7 +166,6 @@ fun ProfilEkrani(vm: MainViewModel, durum: UygulamaDurumu, onGeri: () -> Unit, o
                 Text("Henüz kayıt yok. Yaptığın her analiz burada saklanır.",
                     style = MaterialTheme.typography.bodyMedium, color = YumusakMetin)
             }
-            // Ücretsiz: son kayıt görünür. Tüm geçmiş Pro'da
             (if (durum.premium) kayitlar else kayitlar.take(1)).forEach { k ->
                 StilKarti {
                     Row(verticalAlignment = Alignment.CenterVertically) {

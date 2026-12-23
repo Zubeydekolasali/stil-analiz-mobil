@@ -25,9 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stilanaliz.ui.theme.*
 
-// ===================================================================
-// VÜCUT ANALİZİ (fotoğraf + ölçü)
-// ===================================================================
 fun olcuHatasi(deger: String): String? {
     if (deger.isBlank()) return "Bu alan boş bırakılamaz."
     val sayi = deger.replace(',', '.').toDoubleOrNull() ?: return "Geçerli bir sayı gir."
@@ -69,8 +66,6 @@ private fun OlcuAlani(
     )
 }
 
-// Profil kartı: cinsiyet ve boy (isteğe bağlı). Erkeklerde vücut tipi eşikleri, adları ve kombinler
-// değişir; boyla kısa / orta / uzun boya göre oran önerileri gelir. Seçimler telefonda saklanır.
 @Composable
 fun ProfilKarti(durum: UygulamaDurumu, onDegis: (String?, Int?) -> Unit) {
     val secenekler = listOf("kadin" to "Kadın", "erkek" to "Erkek", null to "Belirtme")
@@ -152,7 +147,6 @@ fun VucutEkrani(
             if (foto != null) {
                 FotoOnizleme(foto)
 
-                // Uzaktan çekilen tam boy fotoğrafta yüz küçük kalır; ten için yakın yüz fotoğrafı eklenebilir
                 StilKarti {
                     Text("YAKIN YÜZ FOTOĞRAFI (İSTEĞE BAĞLI)", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
                     Text(
@@ -235,9 +229,6 @@ fun VucutEkrani(
     }
 }
 
-// ===================================================================
-// RENK ANALİZİ (yakın yüz)
-// ===================================================================
 @Composable
 fun RenkEkrani(vm: MainViewModel, durum: UygulamaDurumu, onSonuc: (SonucTuru) -> Unit) {
     Column(
@@ -265,7 +256,6 @@ fun RenkEkrani(vm: MainViewModel, durum: UygulamaDurumu, onSonuc: (SonucTuru) ->
             FotoOnizleme(foto, 320.dp)
             AnaButon("Renklerimi analiz et", onClick = { vm.renkAnalizEt() }, enabled = !durum.yukleniyor)
         } else {
-            // Fotoğraf seçilmeden önce boşluğu dolduran yönlendirme
             IpucuKarti(
                 "Nasıl çekilmeli?",
                 listOf(
@@ -285,9 +275,6 @@ fun RenkEkrani(vm: MainViewModel, durum: UygulamaDurumu, onSonuc: (SonucTuru) ->
     }
 }
 
-// ===================================================================
-// REHBER
-// ===================================================================
 data class KombinIpucu(val simge: String, val baslik: String, val ozet: String, val maddeler: List<String>)
 
 private val KombinIpuclari = listOf(
@@ -398,7 +385,6 @@ fun RehberEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
     ) {
         val secili = detay
         if (secili != null) {
-            // ---------- Detay görünümü ----------
             Text(
                 "← Rehbere dön",
                 style = MaterialTheme.typography.labelLarge,
@@ -424,7 +410,6 @@ fun RehberEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
                 }
             }
         } else {
-            // ---------- Liste görünümü ----------
             BolumBasligi("Rehber", "Vücut tipleri ve renk mevsimleri")
             IkiliSecim(listOf("Vücut", "Renkler", "Kombin"), sekme) { sekme = it }
 
@@ -484,9 +469,6 @@ fun RehberEkrani(vm: MainViewModel, durum: UygulamaDurumu) {
     }
 }
 
-// ===================================================================
-// PREMIUM (demo ödeme)
-// ===================================================================
 private val PremiumZemin = Color(0xFF2B1610)
 
 @Composable

@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// Çizgi simgeler: ek kütüphane gerektirmeden Canvas ile çizilir (24x24 birimlik ızgara)
 enum class Simge { EV, ANALIZ, ASKI, PUSULA, PAYLAS, KAYDET, KAMERA, PROFIL, GERI, ARA, KAPAT, ILERI }
 
 @Composable
