@@ -2,11 +2,9 @@
 <resources>
 
     <style name="Theme.StilAnaliz" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- Açılışta beyaz yerine marka bej rengi görünsün -->
         <item name="android:windowBackground">#EFE8DF</item>
     </style>
 
-    <!-- QR stil kartı ekranı klasik AppCompatActivity olduğu için AppCompat teması gerekir -->
     <style name="Theme.StilAnaliz.Klasik" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">#EFE8DF</item>
         <item name="colorPrimary">#562B1A</item>

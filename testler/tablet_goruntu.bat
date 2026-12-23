@@ -17,6 +17,5 @@ echo ===== BITTI ===== >> %LOG%
 goto :eof
 
 :aday
-rem Emulator olmayan ilk cihaz = tablet
 echo %1| findstr /b emulator- >nul || set ANDROID_SERIAL=%1
 exit /b

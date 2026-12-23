@@ -2,12 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Sunucuya bağlanmak için internet izni -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- ZXing kütüphanesi kamera iznini kendiliğinden ekler. Biz QR'ı yalnızca OLUŞTURUYORUZ,
-         kamerayla okumuyoruz. İzin listede olup verilmemişse fotoğraf çekmek için kamera
-         uygulamasını açmak SecurityException ile çöker; bu yüzden izni kaldırıyoruz. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
 
     <application
@@ -33,13 +29,11 @@
             </intent-filter>
         </activity>
 
-        <!-- QR stil kartı: klasik XML ekran, Intent ile açılır -->
         <activity
             android:name=".QrStilKartiActivity"
             android:exported="false"
             android:theme="@style/Theme.StilAnaliz.Klasik" />
 
-        <!-- Kameranın çektiği fotoğrafı kaydetmek için -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

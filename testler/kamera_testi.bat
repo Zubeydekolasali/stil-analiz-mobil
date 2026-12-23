@@ -3,7 +3,6 @@ cd /d "%~dp0.."
 set SDK=%LOCALAPPDATA%\Android\Sdk
 set ADB="%SDK%\platform-tools\adb.exe"
 %ADB% devices | findstr /r "emulator-[0-9]*.device" >nul || start "" "%SDK%\emulator\emulator.exe" -avd Pixel_8 -gpu swiftshader_indirect
-rem Tablet/telefon da takiliysa adb komutlari cihaz adi ister: testler yalnizca emulatorde calissin (ANDROID_SERIAL)
 set ANDROID_SERIAL=
 :emulator_bul
 for /f "tokens=1,2" %%a in ('%ADB% devices ^| findstr /b emulator-') do if "%%b"=="device" set ANDROID_SERIAL=%%a
