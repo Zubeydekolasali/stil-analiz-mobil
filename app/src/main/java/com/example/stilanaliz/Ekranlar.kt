@@ -164,7 +164,7 @@ fun VucutEkrani(
                 }
 
                 AnaButon(
-                    "Tam analiz: vücut + ten",
+                    "Vücut + ten (tek fotoğraf)",
                     onClick = { vm.analizEt("hepsi") },
                     enabled = !durum.yukleniyor
                 )
@@ -226,6 +226,59 @@ fun VucutEkrani(
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+fun TamAnalizEkrani(vm: MainViewModel, durum: UygulamaDurumu, onSonuc: (SonucTuru) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        BolumBasligi("Tam analiz", "Vücut tipin ve renk mevsimin tek seferde")
+        Text(
+            "Bir tam boy, bir de yakın yüz fotoğrafı seç. Vücut tipini, renk mevsimini ve sana özel önerileri birlikte çıkarırız.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = YumusakMetin
+        )
+        ProfilKarti(durum) { cinsiyet, boy -> vm.profilAyarla(cinsiyet, boy) }
+
+        StilKarti {
+            Text("1. TAM BOY FOTOĞRAF", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+            Text(
+                "Önden, tam boy ve kolların gövdeden hafif ayrı olsun.",
+                style = MaterialTheme.typography.bodySmall,
+                color = YumusakMetin
+            )
+            FotoSecici { vm.analizFotoSecildi(it) }
+            durum.analizFoto?.let { FotoOnizleme(it, 240.dp) }
+        }
+
+        StilKarti {
+            Text("2. YAKIN YÜZ FOTOĞRAFI", style = MaterialTheme.typography.labelSmall, color = Karamel, letterSpacing = 2.sp)
+            Text(
+                "Gün ışığında, makyajsız ve saçın görünecek şekilde.",
+                style = MaterialTheme.typography.bodySmall,
+                color = YumusakMetin
+            )
+            FotoSecici { vm.renkFotoSecildi(it) }
+            durum.renkFoto?.let { FotoOnizleme(it, 240.dp) }
+        }
+
+        val hazir = durum.analizFoto != null && durum.renkFoto != null
+        AnaButon(
+            if (hazir) "Tam Analizi Başlat" else "Önce iki fotoğrafı da seç",
+            onClick = { vm.tamAnalizEt() },
+            enabled = hazir && !durum.yukleniyor
+        )
+
+        if (durum.analizSonuc?.vucut?.basarili == true && durum.renkSonuc?.basarili == true) {
+            IkincilButon("Son sonucumu gör", onClick = { onSonuc(SonucTuru.TAM) }, modifier = Modifier.fillMaxWidth())
+        }
+        GizlilikNotu()
     }
 }
 

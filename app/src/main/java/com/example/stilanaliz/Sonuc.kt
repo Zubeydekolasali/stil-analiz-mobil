@@ -56,6 +56,10 @@ fun SonucEkrani(
                 SonucTuru.VUCUT_FOTO -> VucutFotoSonucu(durum)
                 SonucTuru.OLCU -> OlcuSonucu(durum)
                 SonucTuru.RENK -> RenkSonucu(durum, onPremium)
+                SonucTuru.TAM -> {
+                    VucutFotoSonucu(durum)
+                    RenkSonucu(durum, onPremium)
+                }
             }
 
             Etiket("Sonucun profiline kaydedildi", zemin = Color(0xFFE3EDE4), yazi = Color(0xFF2E5A36))

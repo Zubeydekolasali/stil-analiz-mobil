@@ -89,12 +89,12 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                 onPremium = { premiumAcik = true },
                 onVucut = {
                     vm.sonucuKapat()
-                    analizTuru = 0
+                    analizTuru = 1
                     git(Sekme.ANALIZ)
                 },
                 onRenk = {
                     vm.sonucuKapat()
-                    analizTuru = 1
+                    analizTuru = 2
                     git(Sekme.ANALIZ)
                 },
                 onKesfet = {
@@ -123,10 +123,12 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                 )
                 Sekme.ANALIZ -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-                        IkiliSecim(listOf("Vücut Analizi", "Renk Analizi", "Rehber"), analizTuru) { analizTuru = it }
+                        IkiliSecim(listOf("Tam Analiz", "Vücut", "Renk", "Rehber"), analizTuru) { analizTuru = it }
                     }
                     Box(Modifier.weight(1f)) {
                         if (analizTuru == 0) {
+                            TamAnalizEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
+                        } else if (analizTuru == 1) {
                             VucutEkrani(
                                 vm = vm,
                                 durum = durum,
@@ -134,7 +136,7 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                                 onMod = { vucutModu = it },
                                 onSonuc = { vm.sonucuAc(it) }
                             )
-                        } else if (analizTuru == 1) {
+                        } else if (analizTuru == 2) {
                             RenkEkrani(vm = vm, durum = durum, onSonuc = { vm.sonucuAc(it) })
                         } else {
                             RehberEkrani(vm = vm, durum = durum)
@@ -147,7 +149,7 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                         durum = durum,
                         onGeri = { oneriEkrani = ONERI_ANA },
                         onDene = {
-                            analizTuru = 1
+                            analizTuru = 2
                             git(Sekme.ANALIZ)
                         },
                         onPremium = { premiumAcik = true }
@@ -157,11 +159,11 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                         onGeri = { oneriEkrani = ONERI_ANA },
                         onPremium = { premiumAcik = true },
                         onVucut = {
-                            analizTuru = 0
+                            analizTuru = 1
                             git(Sekme.ANALIZ)
                         },
                         onRenk = {
-                            analizTuru = 1
+                            analizTuru = 2
                             git(Sekme.ANALIZ)
                         }
                     )
@@ -178,7 +180,7 @@ fun StilUygulamasi(vm: MainViewModel = viewModel()) {
                     vm = vm,
                     durum = durum,
                     onRenkAnalizi = {
-                        analizTuru = 1
+                        analizTuru = 2
                         git(Sekme.ANALIZ)
                     },
                     onGeriAna = { sekme = Sekme.ANA },

@@ -175,55 +175,23 @@ fun IkincilButon(metin: String, onClick: () -> Unit, modifier: Modifier = Modifi
     ) { Text(metin, color = Kahve) }
 }
 
-class KameraCekSozlesmesi : ActivityResultContracts.TakePicture() {
-    var onKamera = false
-
-    override fun createIntent(context: Context, input: Uri): Intent =
-        super.createIntent(context, input).apply {
-            putExtra("android.intent.extras.CAMERA_FACING", if (onKamera) 1 else 0)
-            putExtra("android.intent.extras.LENS_FACING_FRONT", if (onKamera) 1 else 0)
-            putExtra("android.intent.extras.LENS_FACING_BACK", if (onKamera) 0 else 1)
-            putExtra("android.intent.extra.USE_FRONT_CAMERA", onKamera)
-        }
-}
-
 @Composable
 fun FotoSecici(onFoto: (Uri) -> Unit) {
     val context = LocalContext.current
     var kameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var onKamera by rememberSaveable { mutableStateOf(false) }
-    val sozlesme = remember { KameraCekSozlesmesi() }
 
     val galeri = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onFoto(uri)
     }
-    val kamera = rememberLauncherForActivityResult(sozlesme) { basarili ->
+    val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { basarili ->
         val uri = kameraUri
         if (basarili && uri != null) onFoto(uri)
     }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-    ) {
-        FilterChip(
-            selected = !onKamera,
-            onClick = { onKamera = false },
-            label = { Text("Arka kamera") }
-        )
-        FilterChip(
-            selected = onKamera,
-            onClick = { onKamera = true },
-            label = { Text("Ön kamera (selfie)") }
-        )
-    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         IkincilButon(
-            if (onKamera) "Ön kamera ile çek" else "Kamera",
+            "Kamera",
             onClick = {
-                sozlesme.onKamera = onKamera
                 val dosya = File(context.cacheDir, "kamera_${System.currentTimeMillis()}.jpg")
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", dosya)
                 kameraUri = uri

@@ -23,7 +23,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
 
-enum class SonucTuru { VUCUT_FOTO, OLCU, RENK }
+enum class SonucTuru { VUCUT_FOTO, OLCU, RENK, TAM }
 
 fun UygulamaDurumu.acik(anahtar: String): Boolean = premium || anahtar in acilanlar
 
@@ -336,6 +336,49 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 raporuGetir()
                 gecmiseKaydet("Renk", "${cevap.mevsim} · ${cevap.cilt?.altTon ?: "-"} alt ton · ${cevap.kontrast ?: "-"} kontrast")
                 guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.RENK) }
+            } catch (e: Exception) {
+                basarisiz(e)
+            }
+        }
+    }
+
+    fun tamAnalizEt() {
+        val beden = _durum.value.analizFoto ?: return
+        val yuz = _durum.value.renkFoto ?: return
+        if (_durum.value.yukleniyor) return
+        viewModelScope.launch {
+            yuklemeBasla("Vücudun ve renklerin analiz ediliyor…")
+            try {
+                val vucutCevap = ApiClient.api.analizEt(dosyaParcasi(beden), null, "vucut")
+                val renkCevap = ApiClient.api.renkAnalizi(dosyaParcasi(yuz))
+                val vucutTamam = vucutCevap.vucut?.basarili == true
+                if (!vucutTamam || !renkCevap.basarili) {
+                    val mesaj = if (!vucutTamam)
+                        "Vücut analizi yapılamadı: " + (vucutCevap.vucut?.hata ?: "tam boy bir fotoğraf seç.")
+                    else
+                        "Renk analizi yapılamadı: " + (renkCevap.hata ?: "yakın bir yüz fotoğrafı seç.")
+                    guncelle { it.copy(yukleniyor = false, hata = mesaj, baglanti = true) }
+                    return@launch
+                }
+                val vucutGorsel = base64Gorsel(vucutCevap.islenmisGoruntu)
+                val renkGorsel = base64Gorsel(renkCevap.islenmisGoruntu)
+                val kesit = base64Gorsel(renkCevap.yuzKesiti)
+                guncelle {
+                    eskiAnaliziSifirla(it).copy(
+                        yuzFoto = null,
+                        analizSonuc = vucutCevap,
+                        analizGorsel = vucutGorsel,
+                        renkSonuc = renkCevap,
+                        renkGorsel = renkGorsel,
+                        yuzKesiti = kesit,
+                        vucutTipi = vucutCevap.vucut?.tip,
+                        mevsim = renkCevap.mevsim,
+                        baglanti = true
+                    )
+                }
+                raporuGetir()
+                gecmiseKaydet("Tam analiz", "${vucutCevap.vucut?.tip ?: "-"} · ${renkCevap.mevsim ?: "-"} · ${renkCevap.cilt?.altTon ?: "-"} alt ton")
+                guncelle { it.copy(yukleniyor = false, sonucEkrani = SonucTuru.TAM) }
             } catch (e: Exception) {
                 basarisiz(e)
             }

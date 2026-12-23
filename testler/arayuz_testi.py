@@ -259,14 +259,21 @@ def main():
 
     # Analiz sekmesi: ölçüyle erkek vücut tipi
     menu("Analiz", bekle=2)
-    dokun("Ölçülerimle", bekle=2)
-    dokun("Erkek", bekle=2)
-    ekran("11_analiz_olcu")
-    kontrol("Analiz sekmesinde Vücut/Renk seçimi var", bul("Vücut Analizi") is not None and bul("Renk Analizi") is not None)
+    ekran("11_analiz_tam")
+    kontrol("Analiz sekmesinde Tam Analiz / Vücut / Renk seçimi var",
+            bul("Tam Analiz") is not None and bul("Vücut") is not None and bul("Renk") is not None)
+    kontrol("Tam analizde tam boy ve yakın yüz fotoğrafı adımları var",
+            bul("1. TAM BOY FOTOĞRAF") is not None and kaydir_bul("2. YAKIN YÜZ FOTOĞRAFI") is not None)
+    kontrol("Kamerada ön/arka seçeneği yok, tek 'Kamera' düğmesi var",
+            bul("Kamera") is not None and bul("Ön kamera (selfie)") is None and bul("Arka kamera") is None)
+    basa_don()
     dokun("Rehber", bekle=3)
     ekran("11b_analiz_rehber")
     kontrol("Analiz > Rehber: vücut tipleri ve renk mevsimleri", bekle_bul("Vücut tipleri ve renk mevsimleri", sure=10) is not None)
-    dokun("Vücut Analizi", bekle=2)
+    dokun("Vücut", bekle=2)
+    dokun("Ölçülerimle", bekle=2)
+    dokun("Erkek", bekle=2)
+    ekran("11_analiz_olcu")
     for etiket, deger in (("Göğüs", "110"), ("Bel", "85"), ("Kalça", "98")):
         kaydir_dokun(etiket, bekle=1.2)
         adb("shell", "input", "text", deger)
